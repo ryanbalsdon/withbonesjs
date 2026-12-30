@@ -3,60 +3,128 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<title>With Bones on a page</title>
+<title>&lt;with-bones&gt;: animated drawings for web pages</title>
+<meta name="description" content="A custom element that shows skeletal 2D animations like images.">
 <link rel="icon" href="data:,">
-<style>
-  :root { color-scheme: light dark; --line: light-dark(#cbd0d6, #40464e); --quiet: light-dark(#59616b, #a3abb5); --panel: light-dark(#f3f5f7, #1d2126); }
-  body { font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 1100px; padding: 0 16px 64px; }
-  h1 { margin: 24px 0 4px; }
-  h2 { margin: 40px 0 4px; }
-  p { margin: 4px 0 12px; max-width: 70ch; }
-  figcaption { color: var(--quiet); font-size: 14px; }
-  #meter { position: sticky; top: 0; z-index: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 12px 0;
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 2px 12px; font-variant-numeric: tabular-nums; }
-  #meter span { color: var(--quiet); font-size: 12px; display: block; line-height: 1.2; }
-  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 12px; }
-  figure { margin: 0; }
-  figure with-bones { width: 100%; }
-  #click with-bones { cursor: pointer; max-width: 340px; }
-  #field { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-  #field with-bones { height: 110px; }
-  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  button { font: inherit; padding: 6px 12px; }
-</style>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="demo.js"></script>
 </head>
 <body>
-<h1>With Bones on a page</h1>
-<p>Each picture is a <code>&lt;with-bones&gt;</code> element.</p>
-<div id="meter"></div>
+<header>
+  <div class="sky">
+    <with-bones id="hero" src="sunbinder.json" animation="idle" alt="A magician flies backwards and holds a ball of fire against the missile chasing him"></with-bones>
+  </div>
+  <div class="wrap">
+    <h1>Drawings that move, wherever an image fits</h1>
+    <p class="lead"><code>&lt;with-bones&gt;</code> plays <a href="https://github.com/ryanbalsdon/withbones">With Bones</a> sprites on a web page. This is all it took to put the magician up there:</p>
+    <pre data-markup="#hero"></pre>
+    <p id="still" class="note" hidden>Your system asks for less motion, so loops stay still here and other animations go straight to their last picture.</p>
+  </div>
+</header>
 
-<h2>Play once, then stop</h2>
-<p>When the last one ends, the frame loop stops. The images stay ready while they are on screen. Scroll them all away, and they are let go after three seconds.</p>
-<div class="controls">
-  <button id="replay" type="button">Play all again</button>
-</div>
-<div class="row" id="once"></div>
+<main class="wrap">
+  <section>
+    <h2>Change the tag</h2>
+    <p>Edit it, or start from one of these. The picture follows as you type.</p>
+    <div class="presets" id="presets"></div>
+    <div class="bench">
+      <div>
+        <label for="tag">Markup</label>
+        <textarea id="tag" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        <p class="note" id="tag-note" role="status"></p>
+      </div>
+      <div class="stage" id="tag-stage"></div>
+    </div>
+  </section>
 
-<h2>Click to play</h2>
-<p>This has no idle animation, so nothing runs until you click it. Then it plays once and goes back to its layout.</p>
-<div class="row"><figure id="click"></figure></div>
+  <section>
+    <h2>Style it like any image</h2>
+    <article class="story">
+      <with-bones id="float" class="medallion" src="bonecurl.json" animation="idle" alt="A skeleton in a golden disc curls its arm"></with-bones>
+      <p>The skeleton beside this text is floated, and the words wrap around it because CSS treats it as a circle. It takes its shape from its file, so the page only gives it a width.</p>
+      <p>It can sit in a line of text, <with-bones class="inline" src="bonecurl.json" animation="idle" viewbox="660 20 480 440" alt="a grinning skull"></with-bones> like that one, which is the same file showing only the head. Filters, borders, opacity and transforms work too.</p>
+      <pre data-rule=".medallion"></pre>
+    </article>
+    <div class="styles">
+      <figure><with-bones class="mono" src="bonecurl.json" animation="idle" alt="The skeleton in grey"></with-bones><figcaption><code>filter: grayscale(1)</code></figcaption></figure>
+      <figure><with-bones class="mirror" src="bonecurl.json" animation="idle" alt="The skeleton, facing the other way"></with-bones><figcaption><code>scale: -1 1</code></figcaption></figure>
+      <figure><with-bones class="shadow" src="bonecurl.json" animation="idle" alt="The skeleton with a glow around it"></with-bones><figcaption><code>filter: drop-shadow(…)</code></figcaption></figure>
+    </div>
+  </section>
 
-<h2>Without WebGL</h2>
-<p>A browser can take a WebGL context away when a page has too many. This does the same. Pictures keep moving with Canvas 2D, and WebGL comes back after a while. Each time it is taken, the wait is twice as long.</p>
-<div class="controls">
-  <button id="take" type="button">Take WebGL away</button>
-</div>
+  <section class="split">
+    <div>
+      <h2>Play it on a click</h2>
+      <p>This button is at rest until you press it. It has no idle animation, so it uses no frames while it waits.</p>
+      <button id="flex" class="flex" type="button">
+        <with-bones src="bonecurl.json" alt=""></with-bones>
+        <span>Flex</span>
+      </button>
+    </div>
+    <pre data-script="#flex-script"></pre>
+  </section>
 
-<h2>How many?</h2>
-<p>Only the ones near the screen are drawn. Scroll to see more start.</p>
-<div class="controls">
-  <button data-add="20" type="button">Add 20</button>
-  <button data-add="200" type="button">Add 200</button>
-  <button data-add="2000" type="button">Add 2000</button>
-  <button id="clear" type="button">Remove all</button>
-  <label><input type="checkbox" id="looping"> loop</label>
-</div>
-<div id="field"></div>
-<script type="module" src="demo.js"></script>
+  <section>
+    <h2>Drag through time</h2>
+    <p>Set <code>currentTime</code> to go anywhere in an animation. Between keyframes the bones are posed for that exact moment, so there are no in-between frames to run out of.</p>
+    <with-bones id="desk" src="thegrind.json" animation="idle" loop="false" paused alt="A dwarf writes at a crowded workbench, and one of his drawings grows wings and flies away"></with-bones>
+    <div class="scrub">
+      <button id="toggle" type="button">Play</button>
+      <input id="time" type="range" min="0" max="6" step="0.001" value="0" aria-label="Time in seconds">
+      <output id="clock" for="time">0.00 s</output>
+    </div>
+  </section>
+
+  <section>
+    <h2>One after another</h2>
+    <p>Each one starts when the one before it sends <code>finish</code>, from the exact moment it ended.</p>
+    <div class="relay" id="relay">
+      <figure><with-bones src="sunbinder.json" viewbox="440 150 2100 950" alt="The magician"></with-bones></figure>
+      <figure><with-bones src="bonecurl.json" alt="The skeleton"></with-bones></figure>
+      <figure><with-bones src="thegrind.json" viewbox="620 0 868 521" alt="The dwarf"></with-bones></figure>
+    </div>
+    <div class="controls"><button id="start-relay" type="button">Start the relay</button></div>
+    <pre data-script="#relay-script"></pre>
+  </section>
+
+  <section>
+    <h2>Fill the page</h2>
+    <p>Every sprite shares one frame loop and one WebGL context, and only those near the screen are drawn. Add a couple of thousand, then scroll.</p>
+    <div class="controls">
+      <button data-add="20" type="button">Add 20</button>
+      <button data-add="200" type="button">Add 200</button>
+      <button data-add="2000" type="button">Add 2000</button>
+      <button id="clear" type="button">Remove them</button>
+      <label><input type="checkbox" id="looping" checked> Loop</label>
+    </div>
+    <p>If the browser takes WebGL away, as it can when a page asks for too much of it, they carry on with Canvas 2D until it comes back.</p>
+    <div class="controls"><button id="take" type="button">Take WebGL away</button></div>
+    <dl id="meter"></dl>
+    <div id="field"></div>
+  </section>
+</main>
+
+<script type="module" id="flex-script">
+const button = document.querySelector('#flex');
+const skeleton = button.querySelector('with-bones');
+
+button.onclick = () => {
+  skeleton.setAnimation('idle', { loop: false });
+};
+skeleton.onfinish = () => {
+  skeleton.setAnimation(null); // back to rest
+};
+</script>
+<script type="module" id="relay-script">
+const runners = [...document.querySelectorAll('#relay with-bones')];
+
+runners.forEach((runner, i) => {
+  runner.onfinish = () => runners[i + 1]?.setAnimation('idle', { loop: false });
+});
+document.querySelector('#start-relay').onclick = () => {
+  for (const runner of runners) runner.setAnimation(null);
+  runners[0].setAnimation('idle', { loop: false });
+};
+</script>
 </body>
 </html>

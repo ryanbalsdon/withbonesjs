@@ -61,7 +61,7 @@ Without that either, it shows everything that any of the sprite's animations rea
 
 ## Size
 
-The element has the size of its frame in pixels, and CSS can change it. Setting only `width` or `height` keeps the shape. The
+The element has the size of its frame in pixels, or the width of its container if that is less, and CSS can change it. Setting only `width` or `height` keeps the shape. The
 size is not known until the file is loaded, so set it in CSS to keep the page from moving:
 
 ```css

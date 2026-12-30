@@ -41,7 +41,11 @@ export class WithBonesElement extends Base {
   readonly #canvas: HTMLCanvasElement;
   readonly #placeholder: HTMLSlotElement;
   readonly #poster: HTMLImageElement;
-  readonly #sizer: HTMLElement;
+  /**
+   * As wide as the picture is by itself. It is an SVG because browsers let columns be narrower than those, as
+   * they do with images.
+   */
+  readonly #sizer: SVGElement;
   readonly #internals: ElementInternals;
   readonly #clock = new Clock();
   /** Goes off at the end of an animation that does not loop. */
@@ -70,8 +74,8 @@ export class WithBonesElement extends Base {
     this.#internals.role = 'img';
     const root = this.attachShadow({ mode: 'open' });
     root.adoptedStyleSheets = [baseStyle()];
-    this.#sizer = document.createElement('div');
-    this.#sizer.className = 'sizer';
+    this.#sizer = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    this.#sizer.style.width = '0';
     this.#canvas = document.createElement('canvas');
     this.#canvas.width = this.#canvas.height = 0;
     this.#canvas.setAttribute('part', 'canvas');
@@ -531,7 +535,7 @@ const baseStyle = lazy(() =>
   makeStyle(`
     :host { display: inline-block; position: relative; overflow: hidden; }
     :host([hidden]) { display: none; }
-    .sizer { height: 0; }
+    svg { display: block; height: 0; max-width: 100%; }
     canvas, img, ::slotted(img) { position: absolute; inset: 0; width: 100%; height: 100%; }
     img, ::slotted(img) { object-fit: contain; }
     [hidden] { display: none; }`),

@@ -23,6 +23,25 @@ test('has the size of its picture, and keeps its shape in CSS', async ({ page })
   await expect.poll(() => colours(page)).toEqual({ left: GREEN, right: GREEN });
 });
 
+test('is never wider than its container by itself, or in the way of a narrow column', async ({ page }) => {
+  await open(
+    page,
+    `<div style="width: 40px">${flag('', '')}</div>
+     <div style="width: 60px; display: grid; grid-template-columns: 1fr 1fr">
+       <p>${flag('', 'width: 100%')}</p><p>${flag('', 'width: 100%')}</p>
+     </div>`,
+  );
+  await expect
+    .poll(() =>
+      page.locator('with-bones').evaluateAll((all) => all.map((e) => [e.clientWidth, e.clientHeight])),
+    )
+    .toEqual([
+      [40, 20],
+      [30, 15],
+      [30, 15],
+    ]);
+});
+
 test("shows the file's frame, whatever its scale, unless there is a viewbox", async ({ page }) => {
   await open(page, flag('', '').replace('flag.json', 'framed.json'));
   // The frame is 32 by 64. The red half of the flag fills its top half, and nothing is below.

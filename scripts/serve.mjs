@@ -5,11 +5,13 @@ import { createServer } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
 
 const types = {
+  '.css': 'text/css',
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript',
   '.json': 'application/json',
   '.map': 'application/json',
   '.png': 'image/png',
+  '.ttf': 'font/ttf',
   '.wasm': 'application/wasm',
 };
 

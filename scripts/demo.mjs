@@ -18,6 +18,9 @@ await build({
   sourcemap: true,
 });
 copyFileSync('demo/index.html', `${out}/index.html`);
+copyFileSync('demo/style.css', `${out}/style.css`);
+copyFileSync(`${bones}/viewer/assets/TitanOne-Regular.ttf`, `${out}/TitanOne-Regular.ttf`);
+copyFileSync(`${bones}/editor/assets/FiraSans-Medium.ttf`, `${out}/FiraSans-Medium.ttf`);
 copyFileSync('dist/withbones.wasm', `${out}/withbones.wasm`);
 for (const name of ['bonecurl', 'sunbinder', 'thegrind']) {
   copyFileSync(`${bones}/samples/${name}.json`, `${out}/${name}.json`);
