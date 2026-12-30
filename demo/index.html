@@ -60,11 +60,16 @@
   </section>
 
   <section>
-    <h2>Swap the skin</h2>
-    <p>Set <code>image</code> to draw the same bones with another picture. The animation does not miss a step, and all three skins share one file of animations.</p>
+    <div class="split">
+      <div>
+        <h2>Swap the skin</h2>
+        <p>Set <code>image</code> to draw the same bones with another picture. The animation does not miss a step, and all three skins share one file of animations.</p>
+      </div>
+      <pre data-script="#skin-script"></pre>
+    </div>
     <div class="wardrobe">
       <div class="stage"><with-bones id="dino" src="dino.json" image="dino_red.png" animation="idle" alt="A small, furious dinosaur"></with-bones></div>
-      <form autocomplete="off">
+      <form name="wardrobe" autocomplete="off">
         <fieldset class="skins">
           <legend>Skin</legend>
           <label><input type="radio" name="skin" value="dino_red.png" checked><with-bones src="dino.json" image="dino_red_small.png" alt=""></with-bones>Red</label>
@@ -73,20 +78,19 @@
         </fieldset>
         <fieldset>
           <legend>Loops</legend>
-          <label><input type="radio" name="loop" value="idle" checked>Idle</label>
-          <label><input type="radio" name="loop" value="walk">Walk</label>
-          <label><input type="radio" name="loop" value="run">Run</label>
-          <label><input type="radio" name="loop" value="smoulder">Smoulder</label>
+          <label><input type="radio" name="animation" value="idle" checked>Idle</label>
+          <label><input type="radio" name="animation" value="walk">Walk</label>
+          <label><input type="radio" name="animation" value="run">Run</label>
+          <label><input type="radio" name="animation" value="smoulder">Smoulder</label>
         </fieldset>
-        <fieldset id="once">
+        <fieldset>
           <legend>Plays once, then goes back to the loop</legend>
-          <button type="button" value="jump">Jump</button>
-          <button type="button" value="fire_hit">Fire hit</button>
-          <button type="button" value="summon">Summon</button>
+          <button type="button" name="animation" value="jump">Jump</button>
+          <button type="button" name="animation" value="fire_hit">Fire hit</button>
+          <button type="button" name="animation" value="summon">Summon</button>
         </fieldset>
       </form>
     </div>
-    <pre data-script="#skin-script"></pre>
   </section>
 
   <section>
@@ -127,21 +131,15 @@ for (const button of document.querySelectorAll('#clickable button')) {
 </script>
 <script type="module" id="skin-script">
 const dino = document.querySelector('#dino');
-let loop = 'idle';
+const { skin, animation } = document.forms.wardrobe.elements;
 
-for (const skin of document.querySelectorAll('[name=skin]'))
-  skin.onclick = () => { dino.image = skin.value; };
+for (const choice of skin)
+  choice.onclick = () => { dino.image = choice.value; };
+for (const choice of animation)
+  choice.onclick = () => dino.setAnimation(choice.value);
 
-for (const choice of document.querySelectorAll('[name=loop]'))
-  choice.onclick = () => {
-    loop = choice.value;
-    dino.setAnimation(loop);
-  };
-
-for (const button of document.querySelectorAll('#once button'))
-  button.onclick = () => dino.setAnimation(button.value);
-
-dino.onfinish = () => dino.setAnimation(loop);
+// The loop that is still checked.
+dino.onfinish = () => dino.setAnimation(animation.value);
 </script>
 </body>
 </html>
