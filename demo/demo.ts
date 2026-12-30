@@ -1,4 +1,3 @@
-import { stage } from '../src/element.ts';
 import type { WithBonesElement } from '../src/index.ts';
 import '../src/index.ts';
 
@@ -43,7 +42,7 @@ showStill();
 // ---- Change the tag ----
 
 const presets: Record<string, string> = {
-  Skeleton: '<with-bones\n  src="bonecurl.json"\n  animation="idle"\n  style="width: 300px"\n></with-bones>',
+  Magician: '<with-bones\n  src="sunbinder.json"\n  animation="idle"\n  style="width: 100%"\n></with-bones>',
   'Just the skull':
     '<with-bones\n  src="bonecurl.json"\n  animation="idle"\n  viewbox="660 20 480 440"\n  style="width: 380px"\n></with-bones>',
   'Play once':
@@ -94,7 +93,7 @@ tag.oninput = () => {
   clearTimeout(typing);
   typing = setTimeout(showTag, 300);
 };
-choose(presets.Skeleton ?? '');
+choose(presets.Magician ?? '');
 
 // ---- Drag through time ----
 
@@ -121,83 +120,3 @@ slider.oninput = () => {
   follow();
 };
 desk.addEventListener('finish', follow);
-
-// ---- Fill the page ----
-
-const samples = [
-  { src: 'bonecurl.json', alt: 'A skeleton' },
-  { src: 'sunbinder.json', alt: 'A magician', viewbox: '440 150 2100 950' },
-  { src: 'thegrind.json', alt: 'A dwarf' },
-];
-const field = find('#field');
-
-function make(index: number, loop: boolean): WithBonesElement {
-  const element = document.createElement('with-bones');
-  for (const [name, value] of Object.entries(samples[index % samples.length] ?? {}))
-    element.setAttribute(name, value);
-  element.setAnimation('idle', { loop });
-  return element;
-}
-
-for (const button of document.querySelectorAll<HTMLElement>('[data-add]'))
-  button.onclick = () => {
-    const { checked } = find<HTMLInputElement>('#looping');
-    field.append(...Array.from({ length: Number(button.dataset.add) }, (_, i) => make(i, checked)));
-    showMeterSoon();
-  };
-find('#clear').onclick = () => {
-  field.replaceChildren();
-  showMeterSoon();
-};
-
-let newest: WebGL2RenderingContext | null = null;
-if (typeof OffscreenCanvas !== 'undefined') {
-  const getContext = OffscreenCanvas.prototype.getContext;
-  OffscreenCanvas.prototype.getContext = function (this: OffscreenCanvas, ...args: unknown[]) {
-    newest = Reflect.apply(getContext, this, args);
-    return newest;
-  } as typeof getContext;
-}
-find('#take').onclick = () => newest?.getExtension('WEBGL_lose_context')?.loseContext();
-
-// ---- The meter ----
-
-let frames = 0;
-let milliseconds = 0;
-let pictures = 0;
-let since = performance.now();
-let waiting = false;
-
-// Only after something happened, so that the meter does not keep the page busy.
-stage.onframe = (drawn, ms) => {
-  frames++;
-  milliseconds += ms;
-  pictures = drawn;
-  showMeterSoon();
-};
-
-function showMeterSoon(): void {
-  if (waiting) return;
-  waiting = true;
-  setTimeout(showMeter, 250);
-}
-
-function showMeter(): void {
-  waiting = false;
-  const now = performance.now();
-  const running = stage.isRunning;
-  const values = {
-    'On this page': document.querySelectorAll('with-bones').length,
-    'Drawn now': running ? pictures : 0,
-    'Frame loop': running ? 'running' : 'stopped',
-    'Frames per second': running ? ((frames * 1000) / (now - since)).toFixed(0) : '0',
-    'Script per frame': running ? `${(milliseconds / Math.max(frames, 1)).toFixed(1)} ms` : 'none',
-    'Drawing with': stage.renderer.kind === 'canvas2d' ? 'Canvas 2D' : 'WebGL',
-  };
-  frames = milliseconds = 0;
-  since = now;
-  find('#meter').innerHTML = Object.entries(values)
-    .map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`)
-    .join('');
-}
-showMeter();

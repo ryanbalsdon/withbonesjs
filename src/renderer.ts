@@ -13,20 +13,10 @@ const FIRST_WAIT = 1_000;
 const LONGEST_WAIT = 60_000;
 
 export class Renderer {
-  /** What the last picture was drawn with. */
-  kind: 'webgl' | 'canvas2d' | null = null;
   #painter: WebGLPainter | null = null;
   #retryAt = 0;
   #wait = FIRST_WAIT;
   #createdAt = 0;
-
-  get textureCount(): number {
-    return this.#painter?.textureCount ?? 0;
-  }
-
-  get hasContext(): boolean {
-    return this.#painter !== null;
-  }
 
   draw(pictures: readonly Picture[]): void {
     if (pictures.length === 0) return;
@@ -34,7 +24,6 @@ export class Renderer {
     const left = painter ? painter.draw(pictures) : pictures;
     if (painter && left.length > 0) this.#lost(painter);
     left.forEach(drawWithCanvas2D);
-    this.kind = left.length > 0 ? 'canvas2d' : 'webgl';
   }
 
   /** Lets go of an image's texture until it is drawn again. */

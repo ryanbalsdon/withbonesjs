@@ -10,16 +10,14 @@
 <script type="module" src="demo.js"></script>
 </head>
 <body>
-<header>
-  <div class="sky">
-    <with-bones id="hero" src="sunbinder.json" animation="idle" alt="A magician flies backwards and holds a ball of fire against the missile chasing him"></with-bones>
-  </div>
-  <div class="wrap">
+<header class="wrap">
+  <div>
     <h1>Drawings that move, wherever an image fits</h1>
-    <p class="lead"><code>&lt;with-bones&gt;</code> plays <a href="https://github.com/ryanbalsdon/withbones">With Bones</a> sprites on a web page. This is all it took to put the magician up there:</p>
+    <p class="lead"><code>&lt;with-bones&gt;</code> plays <a href="https://github.com/ryanbalsdon/withbones">With Bones</a> sprites on a web page. This is all it takes to show the skeleton:</p>
     <pre data-markup="#hero"></pre>
     <p id="still" class="note" hidden>Your system asks for less motion, so loops stay still here and other animations go straight to their last picture.</p>
   </div>
+  <with-bones id="hero" src="bonecurl.json" animation="idle" alt="A skeleton curls its arm"></with-bones>
 </header>
 
 <main class="wrap">
@@ -74,34 +72,6 @@
       <output id="clock" for="time">0.00 s</output>
     </div>
   </section>
-
-  <section>
-    <h2>One after another</h2>
-    <p>Each one starts when the one before it sends <code>finish</code>, from the exact moment it ended.</p>
-    <div class="relay" id="relay">
-      <figure><with-bones src="sunbinder.json" viewbox="440 150 2100 950" alt="The magician"></with-bones></figure>
-      <figure><with-bones src="bonecurl.json" alt="The skeleton"></with-bones></figure>
-      <figure><with-bones src="thegrind.json" viewbox="620 0 868 521" alt="The dwarf"></with-bones></figure>
-    </div>
-    <div class="controls"><button id="start-relay" type="button">Start the relay</button></div>
-    <pre data-script="#relay-script"></pre>
-  </section>
-
-  <section>
-    <h2>Fill the page</h2>
-    <p>Every sprite shares one frame loop and one WebGL context, and only those near the screen are drawn. Add a couple of thousand, then scroll.</p>
-    <div class="controls">
-      <button data-add="20" type="button">Add 20</button>
-      <button data-add="200" type="button">Add 200</button>
-      <button data-add="2000" type="button">Add 2000</button>
-      <button id="clear" type="button">Remove them</button>
-      <label><input type="checkbox" id="looping" checked> Loop</label>
-    </div>
-    <p>If the browser takes WebGL away, as it can when a page asks for too much of it, they carry on with Canvas 2D until it comes back.</p>
-    <div class="controls"><button id="take" type="button">Take WebGL away</button></div>
-    <dl id="meter"></dl>
-    <div id="field"></div>
-  </section>
 </main>
 
 <script type="module" id="flex-script">
@@ -113,17 +83,6 @@ button.onclick = () => {
 };
 skeleton.onfinish = () => {
   skeleton.setAnimation(null); // back to rest
-};
-</script>
-<script type="module" id="relay-script">
-const runners = [...document.querySelectorAll('#relay with-bones')];
-
-runners.forEach((runner, i) => {
-  runner.onfinish = () => runners[i + 1]?.setAnimation('idle', { loop: false });
-});
-document.querySelector('#start-relay').onclick = () => {
-  for (const runner of runners) runner.setAnimation(null);
-  runners[0].setAnimation('idle', { loop: false });
 };
 </script>
 </body>

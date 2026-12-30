@@ -29,9 +29,7 @@ const KEEP_MS = 3_000;
 const LATEST_START = 2_000;
 
 export class Stage {
-  readonly renderer = new Renderer();
-  /** For the demo. */
-  onframe: ((drawn: number, ms: number) => void) | null = null;
+  readonly #renderer = new Renderer();
   readonly #actors = new Set<Actor>();
   /** How many elements on screen use each image. */
   readonly #uses = new Map<Asset, number>();
@@ -39,10 +37,6 @@ export class Stage {
   readonly #decoding = new Set<Asset>();
   #frame = 0;
   #now: number | null = null;
-
-  get isRunning(): boolean {
-    return this.#frame !== 0;
-  }
 
   /** The same for everything that one task does, so that animations started together stay together. */
   get now(): number {
@@ -98,7 +92,6 @@ export class Stage {
   }
 
   readonly #tick = (now: number): void => {
-    const start = performance.now();
     const drawn: Actor[] = [];
     const pictures: Picture[] = [];
     for (const actor of this.#actors) {
@@ -107,12 +100,11 @@ export class Stage {
       if (picture) pictures.push(picture);
       drawn.push(actor);
     }
-    this.renderer.draw(pictures);
+    this.#renderer.draw(pictures);
 
     this.#frame = 0;
     for (const actor of drawn) actor.afterFrame(now);
     if (drawn.some((actor) => this.#actors.has(actor) && actor.isMoving)) this.wake();
-    this.onframe?.(pictures.length, performance.now() - start);
   };
 
   /** Starts decoding if it has to, and wakes the loop when that is done. */
@@ -137,10 +129,9 @@ export class Stage {
     clearTimeout(this.#letGo.get(asset));
     const timer = setTimeout(() => {
       this.#letGo.delete(asset);
-      this.renderer.forget(asset);
+      this.#renderer.forget(asset);
       asset.releaseBitmap();
-      if (this.#uses.size === 0) this.renderer.release();
-      this.onframe?.(0, 0);
+      if (this.#uses.size === 0) this.#renderer.release();
     }, KEEP_MS);
     this.#letGo.set(asset, timer);
   }

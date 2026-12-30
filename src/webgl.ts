@@ -91,10 +91,6 @@ export class WebGLPainter {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); // colours are already multiplied by alpha
   }
 
-  get textureCount(): number {
-    return this.#textures.size;
-  }
-
   /** Returns the pictures it could not draw because the context was lost. */
   draw(pictures: readonly Picture[]): Picture[] {
     const sheets = packSheets(pictures, SHEET_LIMIT);
