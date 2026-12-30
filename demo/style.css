@@ -310,7 +310,60 @@ figcaption {
   font-variant-numeric: tabular-nums;
 }
 
+/* ---- The bottom ---- */
+
+footer {
+  padding: 48px 0 56px;
+  background: var(--deep);
+  border-top: 1px solid var(--line);
+}
+
+footer .wrap {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 28px 48px;
+}
+
+footer p {
+  margin: 0;
+}
+
+.wordmark {
+  color: var(--bone);
+  font:
+    28px / 1.2 "Titan One",
+    sans-serif;
+}
+
+nav {
+  display: grid;
+  gap: 12px;
+}
+
+nav a {
+  color: var(--quiet);
+  text-decoration: none;
+}
+
+nav b {
+  display: block;
+  color: var(--spark);
+  font-weight: inherit;
+}
+
+nav a:hover b {
+  text-decoration: underline;
+}
+
+footer .note {
+  grid-column: 1 / -1;
+}
+
 @media (max-width: 600px) {
+  footer .wrap {
+    grid-template-columns: 1fr;
+  }
+
   .title {
     flex-direction: column;
     align-items: flex-start;

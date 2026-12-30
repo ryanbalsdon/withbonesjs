@@ -66,5 +66,13 @@
     "publint": "^0.3.25",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ryanbalsdon/withbonesjs.git"
+  },
+  "homepage": "https://github.com/ryanbalsdon/withbonesjs#readme",
+  "bugs": {
+    "url": "https://github.com/ryanbalsdon/withbonesjs/issues"
   }
 }
