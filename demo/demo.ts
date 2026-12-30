@@ -86,11 +86,9 @@ const slider = find<HTMLInputElement>('#time');
 const toggle = find('#toggle');
 
 let frame = 0;
-/** Where to go back to after it was approved. */
-let before = { time: 0, playing: false };
 
 function follow(): void {
-  const playing = !desk.paused && !desk.ended;
+  const playing = !desk.paused;
   if (desk.duration > 0) slider.max = String(desk.duration);
   slider.value = String(desk.currentTime);
   find('#clock').textContent = `${desk.currentTime.toFixed(2)} s`;
@@ -100,7 +98,7 @@ function follow(): void {
 }
 
 toggle.onclick = () => {
-  if (desk.paused || desk.ended) desk.play();
+  if (desk.paused) desk.play();
   else desk.pause();
   follow();
 };
@@ -110,17 +108,11 @@ slider.oninput = () => {
   follow();
 };
 find('#approve').onclick = () => {
-  if (desk.animation === 'idle')
-    before = { time: desk.ended ? 0 : desk.currentTime, playing: !desk.paused && !desk.ended };
   desk.setAnimation('click');
   desk.play();
   follow();
 };
 desk.onfinish = () => {
-  if (desk.animation === 'click') {
-    desk.setAnimation('idle');
-    desk.currentTime = before.time;
-    if (!before.playing) desk.pause();
-  }
+  desk.setAnimation('idle');
   follow();
 };
