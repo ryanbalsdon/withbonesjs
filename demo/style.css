@@ -246,7 +246,7 @@ figcaption {
 
 .split {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  grid-template-columns: 2fr 3fr;
   gap: 28px;
   align-items: center;
 }
@@ -255,25 +255,32 @@ figcaption {
   min-width: 0;
 }
 
-.flex {
-  display: inline-flex;
-  align-items: center;
-  gap: 18px;
-  padding: 10px 34px 10px 12px;
-  border-radius: 18px;
-  background: var(--raised);
-  color: var(--bone);
-  font:
-    30px "Titan One",
-    sans-serif;
+/* The skeleton's frame is a square and the dwarf's is four times as wide, so they are equally high. */
+.clickable {
+  display: grid;
+  grid-template-columns: 1fr 4fr;
+  gap: 16px;
+  margin-top: 20px;
 }
 
-.flex:hover {
+.clickable button {
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--raised);
+}
+
+.clickable button:hover {
   background: var(--line);
 }
 
-.flex with-bones {
-  width: 150px;
+.clickable button:first-child {
+  grid-column: 1 / -1;
+}
+
+.clickable with-bones {
+  display: block;
+  width: 100%;
 }
 
 /* ---- Drag through time ---- */
@@ -354,6 +361,13 @@ nav a:hover b {
 
 footer .note {
   grid-column: 1 / -1;
+}
+
+@media (max-width: 860px) {
+  .split {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
 }
 
 @media (max-width: 600px) {

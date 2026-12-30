@@ -45,16 +45,19 @@
     </div>
   </section>
 
-  <section class="split">
-    <div>
-      <h2>Play it on a click</h2>
-      <p>This button is at rest until you press it. It has no idle animation, so it uses no frames while it waits.</p>
-      <button id="flex" class="flex" type="button">
-        <with-bones src="bonecurl.json" alt=""></with-bones>
-        <span>Flex</span>
-      </button>
+  <section>
+    <div class="split">
+      <div>
+        <h2>Play it on a click</h2>
+        <p>Click one of these. It plays another animation once, and <code>onfinish</code> takes it back to its idle loop.</p>
+      </div>
+      <pre data-script="#click-script"></pre>
     </div>
-    <pre data-script="#flex-script"></pre>
+    <div class="clickable" id="clickable">
+      <button type="button"><with-bones src="sunbinder.json" animation="idle" alt="The magician and the missile"></with-bones></button>
+      <button type="button"><with-bones src="bonecurl.json" animation="idle" alt="The skeleton"></with-bones></button>
+      <button type="button"><with-bones src="thegrind.json" animation="idle" alt="The dwarf at his workbench"></with-bones></button>
+    </div>
   </section>
 
   <section>
@@ -73,26 +76,24 @@
   <div class="wrap">
     <div>
       <p class="wordmark">WithBones</p>
-      <p>Made with <span role="img" aria-label="love">❤️</span> by Ryan</p>
+      <p>Made with <span role="img" aria-label="love">❤️</span> by Ryan Balsdon</p>
     </div>
     <nav aria-label="Project links">
       <a href="https://github.com/ryanbalsdon/withbonesjs"><b>withbonesjs</b> This element, for web pages</a>
-      <a href="https://github.com/ryanbalsdon/withbones"><b>withbones</b> The C library and the sprite editor</a>
+      <a href="https://github.com/ryanbalsdon/withbones"><b>withbones</b> The C library behind it</a>
+      <a href="https://ryanbalsdon.github.io/withbones/"><b>Sprite editor</b> Make your own, in the browser</a>
     </nav>
     <p class="note">Free to use under the <a href="https://github.com/ryanbalsdon/withbonesjs/blob/main/LICENSE">MIT license</a>.</p>
   </div>
 </footer>
 
-<script type="module" id="flex-script">
-const button = document.querySelector('#flex');
-const skeleton = button.querySelector('with-bones');
+<script type="module" id="click-script">
+for (const button of document.querySelectorAll('#clickable button')) {
+  const sprite = button.querySelector('with-bones');
 
-button.onclick = () => {
-  skeleton.setAnimation('idle', { loop: false });
-};
-skeleton.onfinish = () => {
-  skeleton.setAnimation(null); // back to rest
-};
+  button.onclick = () => sprite.setAnimation('click');
+  sprite.onfinish = () => sprite.setAnimation('idle');
+}
 </script>
 </body>
 </html>

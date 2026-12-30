@@ -1,12 +1,13 @@
 // Builds the demo into build/demo and serves it. HOST=0.0.0.0 shows it to the whole network.
 
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { build } from 'esbuild';
 import { serve } from './serve.mjs';
 
 const out = 'build/demo';
+const isNewer = (file, source) => existsSync(file) && statSync(file).mtimeMs > statSync(source).mtimeMs;
 const bones = 'vendor/withbones';
 mkdirSync(out, { recursive: true });
 await build({
@@ -24,7 +25,7 @@ copyFileSync(`${bones}/editor/assets/FiraSans-Medium.ttf`, `${out}/FiraSans-Medi
 copyFileSync('dist/withbones.wasm', `${out}/withbones.wasm`);
 for (const name of ['bonecurl', 'sunbinder', 'thegrind']) {
   copyFileSync(`${bones}/samples/${name}.json`, `${out}/${name}.json`);
-  if (existsSync(`${out}/${name}.png`)) continue;
+  if (isNewer(`${out}/${name}.png`, `${bones}/samples/${name}.png`)) continue;
   // The images are in Git LFS. This gets the real ones even if the checkout only has pointers.
   const input = readFileSync(`${bones}/samples/${name}.png`);
   const image = input.subarray(0, 8).toString().startsWith('version')
