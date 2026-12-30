@@ -255,10 +255,10 @@ figcaption {
   min-width: 0;
 }
 
-/* The skeleton's frame is a square and the dwarf's is four times as wide, so they are equally high. */
+/* The skeleton's frame is a square and the magician's is five times as wide, so they are equally high. */
 .clickable {
   display: grid;
-  grid-template-columns: 1fr 4fr;
+  grid-template-columns: 1fr 5fr;
   gap: 16px;
   margin-top: 20px;
 }
@@ -272,10 +272,6 @@ figcaption {
 
 .clickable button:hover {
   background: var(--line);
-}
-
-.clickable button:first-child {
-  grid-column: 1 / -1;
 }
 
 .clickable with-bones {
@@ -371,6 +367,19 @@ footer .note {
 }
 
 @media (max-width: 600px) {
+  .scrub {
+    flex-wrap: wrap;
+  }
+
+  .scrub input {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .scrub output {
+    margin-left: auto;
+  }
+
   footer .wrap {
     grid-template-columns: 1fr;
   }

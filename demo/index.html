@@ -49,14 +49,13 @@
     <div class="split">
       <div>
         <h2>Play it on a click</h2>
-        <p>Click one of these. It plays another animation once, and <code>onfinish</code> takes it back to its idle loop.</p>
+        <p>Click either one. It plays another animation once, and <code>onfinish</code> takes it back to its idle loop.</p>
       </div>
       <pre data-script="#click-script"></pre>
     </div>
     <div class="clickable" id="clickable">
-      <button type="button"><with-bones src="sunbinder.json" animation="idle" alt="The magician and the missile"></with-bones></button>
       <button type="button"><with-bones src="bonecurl.json" animation="idle" alt="The skeleton"></with-bones></button>
-      <button type="button"><with-bones src="thegrind.json" animation="idle" alt="The dwarf at his workbench"></with-bones></button>
+      <button type="button"><with-bones src="sunbinder.json" animation="idle" alt="The magician and the missile"></with-bones></button>
     </div>
   </section>
 
@@ -66,6 +65,7 @@
     <with-bones id="desk" src="thegrind.json" animation="idle" loop="false" paused alt="A dwarf writes at a crowded workbench, and one of his drawings grows wings and flies away"></with-bones>
     <div class="scrub">
       <button id="toggle" type="button">Play</button>
+      <button id="approve" type="button">Approve</button>
       <input id="time" type="range" min="0" max="6" step="0.001" value="0" aria-label="Time in seconds">
       <output id="clock" for="time">0.00 s</output>
     </div>
