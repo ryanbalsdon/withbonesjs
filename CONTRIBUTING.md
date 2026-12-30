@@ -22,13 +22,17 @@ npm run check                    # everything that CI does
 
 ## Find your way around
 
-- `src/element.ts` is the element: its attributes, methods and events.
-- `src/clock.ts` says where an animation is, from the real time.
-- `src/stage.ts` is the one frame loop, which decides who is drawn, when to stop and which images to keep ready.
+- `src/element.ts` is the element: its attributes, methods and events. `src/display.ts` has what is inside it on the
+  page, and `src/surroundings.ts` tells it about the screen.
+- `src/playback.ts` plays its animation. `src/clock.ts` says where that is, and `src/now.ts` what time it is.
+- `src/stage.ts` is the one frame loop, and `src/images.ts` keeps the images on screen ready for it.
 - `src/renderer.ts` chooses between `src/webgl.ts` and `src/canvas2d.ts`.
 - `src/assets.ts` loads files, and shares them between elements.
 - `src/wasm.ts` calls the C library, through `native/glue.c`.
 - `vendor/withbones` is the C library, as a submodule.
+
+The code follows the [style guide of With Bones](https://github.com/ryanbalsdon/withbones/blob/main/STYLE.md): open
+every file wide, then move in.
 
 ## Release
 

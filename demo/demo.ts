@@ -1,3 +1,5 @@
+// Makes the demo page work. Each section of the page has its part here, in the same order.
+
 import type { WithBonesElement } from '../src/index.ts';
 import '../src/index.ts';
 

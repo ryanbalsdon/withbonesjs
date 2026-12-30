@@ -1,3 +1,5 @@
+// What the browser tests share. `open` puts elements on a page, and `seen` and `colours` say what happened.
+
 import { test as base, type Page } from '@playwright/test';
 import type { WithBonesElement } from '../../src/element.ts';
 

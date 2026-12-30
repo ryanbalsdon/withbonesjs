@@ -1,3 +1,5 @@
+// The element as a part of a page: its size, events and names.
+
 import { colours, element, expect, flag, GREEN, open, RED, test } from './page.ts';
 
 const size = (e: Element) => {

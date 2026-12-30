@@ -1,3 +1,5 @@
+// What happens without a browser.
+
 import { expect, it } from 'vitest';
 
 it('can be imported where there is no browser', async () => {

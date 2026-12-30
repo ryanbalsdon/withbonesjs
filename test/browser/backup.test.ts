@@ -1,3 +1,5 @@
+// What happens when a browser has no WebGL to give, or takes it away.
+
 import { colours, element, expect, flag, GREEN, open, RED, seen, test } from './page.ts';
 
 test('draws with Canvas 2D when there is no WebGL', async ({ page }) => {

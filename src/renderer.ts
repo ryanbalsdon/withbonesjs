@@ -1,4 +1,4 @@
-// Chooses how to draw. WebGL is used when it can be, and Canvas 2D otherwise.
+// Chooses how to `draw`. WebGL is used when it can be, and Canvas 2D otherwise.
 //
 // A browser only allows a page a few WebGL contexts. When there are too many it takes away the oldest, which
 // may be ours. Making another straight away could take one from someone else, who may do the same, so each

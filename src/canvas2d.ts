@@ -1,5 +1,5 @@
-// Draws a picture without WebGL, for when there is none to be had. It is much slower, and can show faint seams
-// between triangles.
+// Draws a picture without WebGL, for when there is none to be had. It is much slower, and can show faint
+// seams between triangles.
 
 import type { Picture } from './picture.ts';
 
@@ -8,14 +8,14 @@ export function drawWithCanvas2D({ context, asset, view, width, height, pose }: 
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.clearRect(0, 0, width, height);
   if (!image) return;
-  const { count, positions, uvs, colours } = pose();
-  const x = (i: number) => (((positions[3 * i] as number) - view.x) / view.width) * width;
-  const y = (i: number) => height - (((positions[3 * i + 1] as number) - view.y) / view.height) * height;
-  const u = (i: number) => (uvs[2 * i] as number) * image.width;
-  const v = (i: number) => (uvs[2 * i + 1] as number) * image.height;
+  const mesh = pose();
+  const x = (vertex: number) => ((mesh.x(vertex) - view.x) / view.width) * width;
+  const y = (vertex: number) => height - ((mesh.y(vertex) - view.y) / view.height) * height;
+  const u = (vertex: number) => mesh.u(vertex) * image.width;
+  const v = (vertex: number) => mesh.v(vertex) * image.height;
 
-  for (let i = 0; i < count; i += 3) {
-    const alpha = colours[4 * i + 3] as number;
+  for (let i = 0; i < mesh.count; i += 3) {
+    const alpha = mesh.alpha(i);
     const [x0, y0, u0, v0] = [x(i), y(i), u(i), v(i)];
     const [x1, y1, u1, v1] = [x(i + 1), y(i + 1), u(i + 1), v(i + 1)];
     const [x2, y2, u2, v2] = [x(i + 2), y(i + 2), u(i + 2), v(i + 2)];

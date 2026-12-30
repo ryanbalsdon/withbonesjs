@@ -1,3 +1,5 @@
+// Playing animations: when they are drawn, when they end and what that costs.
+
 import type { WithBonesElement } from '../../src/element.ts';
 import { colours, element, expect, flag, GREEN, open, RED, seen, test } from './page.ts';
 

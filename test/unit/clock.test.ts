@@ -1,3 +1,5 @@
+// Where an animation is at any time.
+
 import { describe, expect, it } from 'vitest';
 import { Clock } from '../../src/clock.ts';
 

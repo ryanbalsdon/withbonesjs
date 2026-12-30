@@ -1,3 +1,5 @@
+// Packing pictures into sheets.
+
 import { describe, expect, it } from 'vitest';
 import { packSheets } from '../../src/sheet.ts';
 

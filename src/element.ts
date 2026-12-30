@@ -4,7 +4,7 @@
 // stage asks for a picture whenever one is needed, and `#pictureAt` makes it. Other files do the rest:
 // playback.ts keeps the time, display.ts has what is inside the element, and stage.ts has the frame loop.
 
-import { type AnimationInfo, type Asset, loadAsset } from './assets.ts';
+import { type Asset, loadAsset } from './assets.ts';
 import { BaseElement } from './base.ts';
 import { Display } from './display.ts';
 import { now } from './now.ts';
@@ -13,6 +13,7 @@ import { Playback } from './playback.ts';
 import { type Actor, Stage } from './stage.ts';
 import { unwatch, watch } from './surroundings.ts';
 import { parseViewbox, type View } from './view.ts';
+import type { AnimationInfo } from './wasm.ts';
 
 export type { WithBonesEventMap } from './base.ts';
 export { setWasmUrl } from './wasm.ts';

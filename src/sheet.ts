@@ -1,4 +1,4 @@
-// Packs many pictures into a few large ones.
+// Packs many pictures into a few large ones, with `packSheets`.
 
 import type { Size } from './view.ts';
 

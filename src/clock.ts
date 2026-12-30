@@ -1,5 +1,7 @@
-// Where an animation is. It is worked out from the real time only when someone asks, so an element that is not
-// drawn costs nothing and is still in the right place when it is.
+// Where an animation is, which is what `at` says.
+//
+// It is worked out from the real time only when someone asks, so an element that is not drawn costs nothing
+// and is still in the right place when it is.
 
 export interface ClockState {
   running: boolean;
