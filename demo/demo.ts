@@ -44,6 +44,14 @@ find('#replay').onclick = () => {
   }
 };
 
+// ---- Click to play ----
+
+const clickable = make(0, false);
+clickable.setAnimation(null);
+clickable.onclick = () => clickable.setAnimation('idle', { loop: false });
+clickable.onfinish = () => clickable.setAnimation(null);
+find('#click').append(clickable);
+
 // ---- Take WebGL away ----
 
 let newest: WebGL2RenderingContext | null = null;

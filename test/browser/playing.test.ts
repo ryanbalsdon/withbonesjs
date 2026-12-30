@@ -1,3 +1,4 @@
+import type { WithBonesElement } from '../../src/element.ts';
 import { colours, element, expect, flag, GREEN, open, RED, seen, test } from './page.ts';
 
 test('shows the layout without an animation, and then rests', async ({ page }) => {
@@ -9,24 +10,31 @@ test('shows the layout without an animation, and then rests', async ({ page }) =
   expect((await seen(page)).frames).toBe(frames);
 });
 
-test('stops using anything when an animation ends', async ({ page }) => {
+test('does nothing more when an animation ends, but is ready to start again', async ({ page }) => {
   await open(page, flag('animation="lose green"'));
   await expect.poll(() => seen(page)).toMatchObject({ finished: 1 });
+  await page.waitForTimeout(100);
   const { frames } = await seen(page);
   expect(await element(page, (e) => [e.ended, e.currentTime === e.duration])).toEqual([true, true]);
-  // The WebGL context is let go too, and the last picture stays.
-  await expect.poll(() => seen(page), { timeout: 6_000 }).toMatchObject({ made: 1, live: 0 });
-  expect(await seen(page)).toMatchObject({ frames, finished: 1 });
+  await page.waitForTimeout(3_500);
+  expect(await seen(page)).toMatchObject({ frames, finished: 1, made: 1, live: 1, decoded: 1 });
   const { left, right } = (await colours(page)) ?? {};
   expect(left).toEqual(RED);
   expect(right?.[3]).toBe(0);
+  await element(page, (e) => e.play());
+  await expect.poll(() => seen(page)).toMatchObject({ finished: 2, made: 1, decoded: 1 });
 });
 
-test('starts again after everything was let go', async ({ page }) => {
-  await open(page, flag('animation="lose green"'));
-  await expect.poll(() => seen(page), { timeout: 6_000 }).toMatchObject({ finished: 1, live: 0, made: 1 });
-  await element(page, (e) => e.play());
-  await expect.poll(() => seen(page)).toMatchObject({ finished: 2, made: 2 });
+test('lets its image go off screen, and gets it back', async ({ page }) => {
+  await open(page, `${flag('animation="lose green"')}<div style="height: 5000px"></div>`);
+  await expect.poll(() => seen(page)).toMatchObject({ finished: 1, live: 1 });
+  await page.evaluate(() => scrollTo(0, 4000));
+  await expect.poll(() => seen(page), { timeout: 6_000 }).toMatchObject({ made: 1, live: 0 });
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect.poll(async () => (await colours(page))?.left).toEqual(RED);
+  await element(page, (e) => e.setAnimation('lose red'));
+  await expect.poll(() => seen(page)).toMatchObject({ finished: 2, made: 2, live: 1, decoded: 2 });
+  expect((await colours(page))?.right).toEqual(GREEN);
 });
 
 test('loops if the file says so, and the attribute decides otherwise', async ({ page }) => {
@@ -52,11 +60,12 @@ test('setAnimation starts another, with its own choice of looping', async ({ pag
 });
 
 test('onfinish can start the next animation', async ({ page }) => {
-  await open(page, flag('animation="lose green"'));
+  await open(page, flag('animation="lose green" paused'));
   await element(page, (e) => {
     e.onfinish = () => {
       if (e.animation === 'lose green') e.setAnimation('lose red');
     };
+    e.play();
   });
   await expect.poll(() => seen(page)).toMatchObject({ finished: 2 });
   const { left, right } = (await colours(page)) ?? {};
@@ -76,18 +85,112 @@ test('pauses, seeks and goes on', async ({ page }) => {
   await expect.poll(() => seen(page)).toMatchObject({ finished: 1 });
 });
 
-test('waits off screen, without any canvas memory', async ({ page }) => {
+test('finishes off screen, without drawing', async ({ page }) => {
   await open(page, `<div style="height: 5000px"></div>${flag('animation="lose green"')}`);
-  await expect.poll(() => element(page, (e) => e.loaded)).toBe(true);
-  await page.waitForTimeout(500);
-  expect(await seen(page)).toMatchObject({ frames: 0, finished: 0, made: 0 });
+  await expect.poll(() => seen(page)).toMatchObject({ frames: 0, finished: 1, made: 0, decoded: 0 });
+  expect(await element(page, (e) => [e.ended, e.shadowRoot?.querySelector('canvas')?.width])).toEqual([
+    true,
+    0,
+  ]);
   await element(page, (e) => e.scrollIntoView());
-  await expect.poll(() => seen(page)).toMatchObject({ finished: 1 });
-  await page.evaluate(() => scrollTo(0, 0));
-  await expect.poll(() => element(page, (e) => e.shadowRoot?.querySelector('canvas')?.width)).toBe(0);
-  await element(page, (e) => e.scrollIntoView());
-  await expect.poll(async () => (await colours(page))?.left).toEqual(RED);
+  await expect.poll(async () => (await colours(page))?.right[3]).toBe(0);
   expect((await seen(page)).finished).toBe(1);
+});
+
+test('finishes in a hidden tab, which has no frames', async ({ page }) => {
+  await open(page, flag('animation="lose green" paused'));
+  await expect.poll(() => colours(page)).not.toBeNull();
+  await page.waitForTimeout(100);
+  await element(page, (e) => {
+    Object.defineProperty(document, 'hidden', { value: true });
+    window.requestAnimationFrame = () => 1;
+    e.play();
+  });
+  await expect.poll(() => seen(page)).toMatchObject({ finished: 1 });
+});
+
+test('stays together with others, on screen or not', async ({ page }) => {
+  await open(page, `${flag()}<div style="height: 5000px"></div>${flag()}`);
+  await expect.poll(() => colours(page)).not.toBeNull();
+  const apart = () =>
+    page.evaluate(() => {
+      const [a, b] = [...document.querySelectorAll('with-bones')].map((e) => e.currentTime);
+      return (a as number) - (b as number);
+    });
+  // One starts after the page was busy, but in the same task.
+  await page.evaluate(() => {
+    for (const e of document.querySelectorAll('with-bones')) {
+      e.setAnimation('blink');
+      const until = performance.now() + 50;
+      while (performance.now() < until);
+    }
+  });
+  await page.waitForTimeout(500);
+  expect(await apart()).toBe(0);
+
+  // A chain that starts each animation when the one before it ends.
+  await page.evaluate(() => {
+    for (const e of document.querySelectorAll('with-bones')) {
+      let left = 5;
+      e.onfinish = () => e.setAnimation(--left > 0 ? 'lose red' : 'blink');
+      e.setAnimation('lose green');
+    }
+  });
+  await expect
+    .poll(() =>
+      page.evaluate(() => [...document.querySelectorAll('with-bones')].every((e) => e.animation === 'blink')),
+    )
+    .toBe(true);
+  expect(Math.abs(await apart())).toBeLessThan(0.0001);
+});
+
+for (const [name, change] of [
+  ['null', (e: WithBonesElement) => e.setAnimation(null)],
+  ['an empty name', (e: WithBonesElement) => e.setAnimation('')],
+  ['an empty attribute', (e: WithBonesElement) => e.setAttribute('animation', '')],
+  ['no attribute', (e: WithBonesElement) => e.removeAttribute('animation')],
+] as const)
+  test(`shows the layout with ${name}`, async ({ page }) => {
+    const warnings: string[] = [];
+    page.on('console', (message) => warnings.push(message.text()));
+    await open(page, flag('animation="lose green"'));
+    await expect.poll(async () => (await colours(page))?.right[3]).toBe(0);
+    await element(page, change);
+    await expect.poll(() => colours(page)).toEqual({ left: RED, right: GREEN });
+    expect(await element(page, (e) => [e.animation, e.duration, e.currentTime])).toEqual([null, 0, 0]);
+    expect(warnings.filter((text) => text.includes('with-bones'))).toEqual([]);
+  });
+
+test('setting the time is cheap, and draws once at most', async ({ page }) => {
+  await open(page, `${flag('animation="lose green" paused')}<div style="height: 5000px"></div>`);
+  await expect.poll(() => colours(page)).not.toBeNull();
+  await page.waitForTimeout(100);
+  const set = (times: number, step: number) =>
+    page.evaluate(
+      ([times, step]) => {
+        const e = document.querySelector('with-bones') as WithBonesElement;
+        const start = performance.now();
+        for (let i = 0; i < times; i++) e.currentTime = 0.1 + (i % 100) * step;
+        return (performance.now() - start) / times;
+      },
+      [times, step] as const,
+    );
+  const before = (await seen(page)).frames;
+  expect(await set(10_000, 0.001)).toBeLessThan(0.05); // milliseconds each
+  await page.waitForTimeout(100);
+  expect((await seen(page)).frames).toBe(before + 1);
+  // The time that it has already, and any time off screen, need no drawing.
+  await element(page, (e) => {
+    e.currentTime = 0.1;
+  });
+  await page.waitForTimeout(100);
+  const { frames } = await seen(page);
+  await set(100, 0);
+  await page.evaluate(() => scrollTo(0, 4000));
+  await expect.poll(() => element(page, (e) => e.shadowRoot?.querySelector('canvas')?.width)).toBe(0);
+  await set(100, 0.001);
+  await page.waitForTimeout(100);
+  expect((await seen(page)).frames).toBe(frames);
 });
 
 test('hundreds share one WebGL context', async ({ page }) => {

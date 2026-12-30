@@ -1,4 +1,8 @@
-// The one frame loop. It only knows about elements that are on screen, and only runs while one of them moves.
+// The one frame loop, and what is kept ready for it.
+//
+// It only knows about elements that are on screen, and only runs while one of them moves. The images that they
+// use stay decoded and on the GPU even when they are still, because getting them back takes about 0.1 seconds,
+// which would show when a click starts an animation. The rest are let go a little after they leave the screen.
 
 import type { Asset } from './assets.ts';
 import type { Picture } from './picture.ts';
@@ -12,31 +16,54 @@ export interface Actor {
   readonly needsDrawing: boolean;
   /** Whether it will have to be drawn in the one after that. */
   readonly isMoving: boolean;
-  advance(seconds: number): void;
   /** Null if it has no size. */
-  prepare(): Picture | null;
+  prepare(now: number): Picture | null;
   /** Called after the pictures of a frame are drawn. It can start and stop anything. */
-  afterFrame(): void;
+  afterFrame(now: number): void;
   failed(error: unknown): void;
 }
 
-const IDLE_MS = 3_000;
-// After a pause, such as in a hidden tab, animations go on from where they were.
-const LONGEST_STEP = 0.1;
+const KEEP_MS = 3_000;
+// How far back an animation can start, so that it follows the one before it without a gap. After a longer
+// pause, such as while a computer sleeps, there is no point in catching up.
+const LATEST_START = 2_000;
 
 export class Stage {
   readonly renderer = new Renderer();
   /** For the demo. */
   onframe: ((drawn: number, ms: number) => void) | null = null;
   readonly #actors = new Set<Actor>();
-  readonly #decoded = new Set<Asset>();
+  /** How many elements on screen use each image. */
+  readonly #uses = new Map<Asset, number>();
+  readonly #letGo = new Map<Asset, ReturnType<typeof setTimeout>>();
   readonly #decoding = new Set<Asset>();
   #frame = 0;
-  #last = 0;
-  #idle: ReturnType<typeof setTimeout> | undefined;
+  #now: number | null = null;
 
   get isRunning(): boolean {
     return this.#frame !== 0;
+  }
+
+  /** The same for everything that one task does, so that animations started together stay together. */
+  get now(): number {
+    if (this.#now === null) {
+      this.#now = performance.now();
+      setTimeout(() => {
+        this.#now = null;
+      });
+    }
+    return this.#now;
+  }
+
+  /** Does something as if it were an earlier time, unless that was too long ago. */
+  asIfAt(time: number, action: () => void): void {
+    const real = this.now;
+    this.#now = real - time > LATEST_START ? real : Math.min(time, real);
+    try {
+      action();
+    } finally {
+      this.#now = real;
+    }
   }
 
   add(actor: Actor): void {
@@ -48,41 +75,43 @@ export class Stage {
     this.#actors.delete(actor);
   }
 
-  /** Call this when an actor on screen needs drawing. */
+  /** Keeps an image ready until `release` is called as many times. */
+  hold(asset: Asset): void {
+    this.#uses.set(asset, (this.#uses.get(asset) ?? 0) + 1);
+    clearTimeout(this.#letGo.get(asset));
+    this.#letGo.delete(asset);
+  }
+
+  release(asset: Asset): void {
+    const uses = (this.#uses.get(asset) ?? 0) - 1;
+    if (uses > 0) {
+      this.#uses.set(asset, uses);
+      return;
+    }
+    this.#uses.delete(asset);
+    this.#letGoLater(asset);
+  }
+
+  /** Call this when an actor on screen needs drawing. It does nothing if a frame is coming already. */
   wake(): void {
-    if (this.#frame) return;
-    clearTimeout(this.#idle);
-    this.#last = 0;
-    this.#frame = requestAnimationFrame(this.#tick);
+    this.#frame ||= requestAnimationFrame(this.#tick);
   }
 
   readonly #tick = (now: number): void => {
     const start = performance.now();
-    const seconds = this.#last ? Math.min((now - this.#last) / 1000, LONGEST_STEP) : 0;
-    this.#last = now;
-
     const drawn: Actor[] = [];
     const pictures: Picture[] = [];
     for (const actor of this.#actors) {
       if (!actor.needsDrawing || !actor.asset || !this.#isDecoded(actor.asset)) continue;
-      actor.advance(seconds);
-      const picture = actor.prepare();
+      const picture = actor.prepare(now);
       if (picture) pictures.push(picture);
       drawn.push(actor);
     }
     this.renderer.draw(pictures);
 
     this.#frame = 0;
-    const last = this.#last;
-    for (const actor of drawn) actor.afterFrame();
-    // An actor may have started the loop again already.
-    if (this.#frame || drawn.some((actor) => this.#actors.has(actor) && actor.isMoving)) {
-      this.wake();
-      this.#last = last;
-    } else {
-      clearTimeout(this.#idle);
-      this.#idle = setTimeout(this.#release, IDLE_MS);
-    }
+    for (const actor of drawn) actor.afterFrame(now);
+    if (drawn.some((actor) => this.#actors.has(actor) && actor.isMoving)) this.wake();
     this.onframe?.(pictures.length, performance.now() - start);
   };
 
@@ -93,23 +122,26 @@ export class Stage {
     this.#decoding.add(asset);
     asset
       .decode()
-      .then(
-        () => this.#decoded.add(asset),
-        (error: unknown) => {
-          for (const actor of [...this.#actors]) if (actor.asset === asset) actor.failed(error);
-        },
-      )
+      .catch((error: unknown) => {
+        for (const actor of [...this.#actors]) if (actor.asset === asset) actor.failed(error);
+      })
       .finally(() => {
         this.#decoding.delete(asset);
+        if (!this.#uses.has(asset)) this.#letGoLater(asset); // it left the screen in the meantime
         this.wake();
       });
     return false;
   }
 
-  readonly #release = (): void => {
-    this.renderer.release();
-    for (const asset of this.#decoded) asset.releaseBitmap();
-    this.#decoded.clear();
-    this.onframe?.(0, 0);
-  };
+  #letGoLater(asset: Asset): void {
+    clearTimeout(this.#letGo.get(asset));
+    const timer = setTimeout(() => {
+      this.#letGo.delete(asset);
+      this.renderer.forget(asset);
+      asset.releaseBitmap();
+      if (this.#uses.size === 0) this.renderer.release();
+      this.onframe?.(0, 0);
+    }, KEEP_MS);
+    this.#letGo.set(asset, timer);
+  }
 }

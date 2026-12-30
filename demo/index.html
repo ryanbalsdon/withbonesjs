@@ -17,6 +17,7 @@
   #meter span { color: var(--quiet); font-size: 12px; display: block; line-height: 1.2; }
   .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 12px; }
   figure { margin: 0; }
+  #click with-bones { cursor: pointer; }
   figure with-bones { width: 100%; }
   #field { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   #field with-bones { height: 110px; }
@@ -30,11 +31,15 @@
 <div id="meter"></div>
 
 <h2>Play once, then stop</h2>
-<p>When the last one ends, the frame loop stops. Three seconds later the WebGL context is let go, and only the final pictures remain.</p>
+<p>When the last one ends, the frame loop stops. The images stay ready while they are on screen. Scroll them all away, and they are let go after three seconds.</p>
 <div class="controls">
   <button id="replay" type="button">Play all again</button>
 </div>
 <div class="row" id="once"></div>
+
+<h2>Click to play</h2>
+<p>This has no idle animation, so nothing runs until you click it. Then it plays once and goes back to its layout.</p>
+<div class="row"><figure id="click"></figure></div>
 
 <h2>Without WebGL</h2>
 <p>A browser can take a WebGL context away when a page has too many. This does the same. Pictures keep moving with Canvas 2D, and WebGL comes back after a while. Each time it is taken, the wait is twice as long.</p>

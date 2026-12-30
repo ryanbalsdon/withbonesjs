@@ -1,4 +1,5 @@
 import { type Animation, type Asset, loadAsset } from './assets.ts';
+import { Clock } from './clock.ts';
 import type { Picture } from './picture.ts';
 import { type Actor, Stage } from './stage.ts';
 import { parseViewbox, type View } from './view.ts';
@@ -14,7 +15,7 @@ export interface PlayOptions {
 }
 
 export interface WithBonesEventMap extends HTMLElementEventMap {
-  /** An animation that does not loop reached its end, and its last picture is on screen. */
+  /** An animation that does not loop reached its end, whether or not it is on screen. */
   finish: Event;
 }
 
@@ -42,14 +43,19 @@ export class WithBonesElement extends Base {
   readonly #poster: HTMLImageElement;
   readonly #sizer: HTMLElement;
   readonly #internals: ElementInternals;
+  readonly #clock = new Clock();
+  /** Goes off at the end of an animation that does not loop. */
+  #timer: ReturnType<typeof setTimeout> | undefined;
   #asset: Asset | null = null;
+  /** The one that the stage keeps ready for this element. */
+  #held: Asset | null = null;
   /** Goes up each time that src changes, so that a slow file cannot replace a newer one. */
   #request = 0;
   #view: View | null = null;
-  #time = 0;
   #playing = true;
   #ended = false;
-  #justEnded = false;
+  /** When it ended, until everyone is told. */
+  #finishedAt: number | null = null;
   #stale = true;
   #onScreen = false;
   /** From setAnimation. The attribute decides if it is undefined. */
@@ -83,13 +89,12 @@ export class WithBonesElement extends Base {
         return self.#asset;
       },
       get needsDrawing() {
-        return self.#stale || self.#isMoving;
+        return self.#stale || self.#clock.running;
       },
       get isMoving() {
-        return self.#isMoving;
+        return self.#clock.running;
       },
-      advance: (seconds) => this.#advance(seconds),
-      prepare: () => this.#prepare(),
+      prepare: (now) => this.#prepare(now),
       afterFrame: () => this.#afterFrame(),
       failed: (error) => this.#fail(error),
     };
@@ -106,9 +111,9 @@ export class WithBonesElement extends Base {
     this.setAttribute('src', url);
   }
 
-  /** The animation that is chosen, or null for the layout. Setting it is the same as `setAnimation(name)`. */
+  /** The animation that is chosen, or null for the layout, which is how the sprite looks at rest. Setting it is the same as `setAnimation(name)`. */
   get animation(): string | null {
-    return this.getAttribute('animation');
+    return this.getAttribute('animation') || null;
   }
   set animation(name: string | null) {
     this.setAnimation(name);
@@ -125,14 +130,15 @@ export class WithBonesElement extends Base {
   }
 
   /**
-   * Plays another animation from its start, even if it is the one that is playing now. Null shows the layout.
-   * If the element is paused, it shows the first picture and waits for `play()`.
+   * Plays another animation from its start, even if it is the one that is playing now. Null or an
+   * empty name shows the layout. Animations that are started together stay together, on screen or not. If the element is paused, it shows the first picture and waits for `play()`.
    */
   setAnimation(name: string | null, options: PlayOptions = {}): void {
-    if (name === this.animation) this.#restart();
-    else if (name === null) this.removeAttribute('animation');
+    if ((name || null) === this.animation) this.#restart();
+    else if (!name) this.removeAttribute('animation');
     else this.setAttribute('animation', name);
     this.#loop = options.loop; // last, because changing the attribute resets it
+    this.#sync();
   }
 
   // ---- Playing ----
@@ -141,12 +147,13 @@ export class WithBonesElement extends Base {
   play(): void {
     if (this.#ended) this.#restart();
     this.#playing = true;
-    this.#wake();
+    this.#sync();
   }
 
   /** Keeps showing the current picture. */
   pause(): void {
     this.#playing = false;
+    this.#sync();
   }
 
   get paused(): boolean {
@@ -173,15 +180,21 @@ export class WithBonesElement extends Base {
     return this.#current?.length ?? 0;
   }
 
-  /** In seconds. */
+  /**
+   * The place in the animation, in seconds from its start. Setting it is cheap: nothing is posed or drawn until
+   * the next frame, and then once at most, or not at all off screen.
+   */
   get currentTime(): number {
-    return this.#time;
+    return this.#clock.at(stage.now);
   }
   set currentTime(seconds: number) {
     if (!Number.isFinite(seconds)) throw new TypeError('currentTime has to be a finite number');
-    this.#time = Math.max(0, this.#asset ? Math.min(seconds, this.duration) : seconds);
-    this.#ended = this.#justEnded = false;
-    this.#redraw();
+    const before = this.currentTime;
+    this.#clock.seek(seconds, stage.now);
+    this.#ended = false;
+    this.#finishedAt = null;
+    this.#sync();
+    if (this.currentTime !== before) this.#redraw();
   }
 
   // ---- The rest of the attributes ----
@@ -233,14 +246,16 @@ export class WithBonesElement extends Base {
   connectedCallback(): void {
     nearScreen().observe(this);
     sizes().observe(this);
-    reducedMotion().addEventListener('change', this.#redraw);
+    reducedMotion().addEventListener('change', this.#sync);
+    this.#sync();
   }
 
   disconnectedCallback(): void {
     nearScreen().unobserve(this);
     sizes().unobserve(this);
-    reducedMotion().removeEventListener('change', this.#redraw);
+    reducedMotion().removeEventListener('change', this.#sync);
     this.#setOnScreen(false);
+    this.#sync();
   }
 
   attributeChangedCallback(name: string, before: string | null, now: string | null): void {
@@ -256,7 +271,7 @@ export class WithBonesElement extends Base {
         break;
       case 'loop':
         this.#loop = undefined;
-        this.#wake();
+        this.#sync();
         break;
       case 'paused':
         if (now === null) this.play();
@@ -291,7 +306,7 @@ export class WithBonesElement extends Base {
 
   async #load(): Promise<void> {
     const request = ++this.#request;
-    this.#asset = null;
+    this.#setAsset(null);
     this.#placeholder.hidden = false;
     this.#canvas.hidden = true;
     this.#restart();
@@ -304,15 +319,29 @@ export class WithBonesElement extends Base {
       return;
     }
     if (request !== this.#request) return;
-    this.#asset = asset;
-    this.#time = Math.min(this.#time, this.duration);
+    this.#setAsset(asset);
     this.#layOut();
     this.#warnAboutAnimation();
     this.dispatchEvent(new Event('load'));
   }
 
+  #setAsset(asset: Asset | null): void {
+    this.#asset = asset;
+    this.#keepReady();
+    this.#sync();
+  }
+
+  /** Keeps the image ready to draw for as long as this is on screen, so that a click starts at once. */
+  #keepReady(): void {
+    const wanted = this.#onScreen ? this.#asset : null;
+    if (wanted === this.#held) return;
+    if (wanted) stage.hold(wanted);
+    if (this.#held) stage.release(this.#held);
+    this.#held = wanted;
+  }
+
   #fail(error: unknown): void {
-    this.#asset = null;
+    this.#setAsset(null);
     this.#placeholder.hidden = false;
     this.#canvas.hidden = true;
     const message = error instanceof Error ? error.message : String(error);
@@ -332,17 +361,78 @@ export class WithBonesElement extends Base {
     return name === null ? undefined : this.#asset?.animations.get(name);
   }
 
-  get #isMoving(): boolean {
-    if (!this.#playing || this.#ended || this.duration === 0) return false;
-    // One that loops stays still for people who prefer that. Others go straight to their end.
-    return !(this.loop && reducedMotion().matches);
+  #restart(): void {
+    this.#clock.seek(0, stage.now);
+    this.#ended = false;
+    this.#finishedAt = null;
+    this.#warnAboutAnimation();
+    this.#sync();
+    this.#redraw();
   }
 
-  #restart(): void {
-    this.#time = 0;
-    this.#ended = this.#justEnded = false;
-    this.#warnAboutAnimation();
-    this.#redraw();
+  /** Brings the clock and its timer up to date after anything that they depend on changes. */
+  readonly #sync = (): void => {
+    const { now } = stage;
+    const { duration, loop } = this;
+    const canRun = this.#playing && !this.#ended && duration > 0 && this.isConnected;
+    // A loop stays still for people who prefer less motion. Others go straight to their end.
+    const still = canRun && reducedMotion().matches;
+    this.#clock.update(
+      {
+        running: canRun && !(loop && still),
+        length: this.#asset ? duration : Number.POSITIVE_INFINITY,
+        loop,
+      },
+      now,
+    );
+    if (still && !loop) this.#clock.seek(duration, now);
+    this.#setTimer();
+    if (this.#clock.running) this.#wake();
+  };
+
+  // Frames stop off screen and in hidden tabs, so they cannot be what ends an animation.
+  #setTimer(): void {
+    clearTimeout(this.#timer);
+    const { endsAt } = this.#clock;
+    if (endsAt === Number.POSITIVE_INFINITY) return;
+    this.#timer = setTimeout(
+      () => {
+        if (performance.now() < endsAt) this.#setTimer();
+        // The next frame draws the last picture first.
+        else if (this.#onScreen && !document.hidden) this.#wake();
+        else {
+          this.#endIfDue(endsAt);
+          this.#tellFinished();
+        }
+      },
+      Math.max(0, Math.ceil(endsAt - performance.now())),
+    );
+  }
+
+  #endIfDue(now: number): void {
+    const { endsAt } = this.#clock;
+    if (now < endsAt) return;
+    this.#clock.seek(this.duration, now);
+    this.#ended = true;
+    this.#finishedAt = endsAt;
+    this.#stale = true;
+    this.#sync();
+  }
+
+  /** What starts in answer to this starts from the exact end, so a chain of animations has no gaps. */
+  #tellFinished(): void {
+    const at = this.#finishedAt;
+    if (at === null) return;
+    this.#finishedAt = null;
+    const event = new Event('finish');
+    stage.asIfAt(at, () => {
+      try {
+        this.onfinish?.(event);
+      } catch (error) {
+        reportError(error);
+      }
+      this.dispatchEvent(event);
+    });
   }
 
   readonly #redraw = (): void => {
@@ -368,6 +458,7 @@ export class WithBonesElement extends Base {
   #setOnScreen(onScreen: boolean): void {
     if (this.#onScreen === onScreen) return;
     this.#onScreen = onScreen;
+    this.#keepReady();
     if (onScreen) {
       this.#stale = true;
       stage.add(this.#actor);
@@ -377,18 +468,8 @@ export class WithBonesElement extends Base {
     }
   }
 
-  #advance(seconds: number): void {
-    if (!this.#isMoving) return;
-    const { duration, loop } = this;
-    this.#time += seconds;
-    if (loop) this.#time %= duration;
-    else if (this.#time >= duration || reducedMotion().matches) {
-      this.#time = duration;
-      this.#ended = this.#justEnded = true;
-    }
-  }
-
-  #prepare(): Picture | null {
+  #prepare(now: number): Picture | null {
+    this.#endIfDue(now);
     this.#stale = false;
     const asset = this.#asset;
     const view = this.#view;
@@ -400,8 +481,9 @@ export class WithBonesElement extends Base {
     if (this.#canvas.width !== width) this.#canvas.width = width;
     if (this.#canvas.height !== height) this.#canvas.height = height;
     // At its very end, an animation that the file says is looping would be back at its start.
-    const atEnd = this.duration > 0 && this.#time >= this.duration;
-    const time = atEnd && this.#current?.looping ? this.duration * 0.9999 : this.#time;
+    const place = this.#clock.at(now);
+    const atEnd = this.duration > 0 && place >= this.duration;
+    const time = atEnd && this.#current?.looping ? this.duration * 0.9999 : place;
     const animation = this.#current?.name ?? null;
     return { context, asset, view, width, height, pose: () => asset.pose(animation, time) };
   }
@@ -411,15 +493,7 @@ export class WithBonesElement extends Base {
       this.#placeholder.hidden = true;
       this.#canvas.hidden = false;
     }
-    if (!this.#justEnded) return;
-    this.#justEnded = false;
-    const event = new Event('finish');
-    try {
-      this.onfinish?.(event);
-    } catch (error) {
-      reportError(error);
-    }
-    this.dispatchEvent(event);
+    this.#tellFinished();
   }
 }
 

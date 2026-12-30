@@ -4,19 +4,24 @@ import type { WithBonesElement } from '../../src/element.ts';
 declare global {
   interface Window {
     /** Counted by the script below. */
-    seen: { frames: number; finished: number; contexts: WebGL2RenderingContext[] };
+    seen: { frames: number; finished: number; decoded: number; contexts: WebGL2RenderingContext[] };
   }
 }
 
 /** Counts what the library asks of the browser. */
 function watch() {
-  const seen: Window['seen'] = { frames: 0, finished: 0, contexts: [] };
+  const seen: Window['seen'] = { frames: 0, finished: 0, decoded: 0, contexts: [] };
   window.seen = seen;
   const request = window.requestAnimationFrame.bind(window);
   window.requestAnimationFrame = (callback) => {
     seen.frames++;
     return request(callback);
   };
+  const decode = window.createImageBitmap.bind(window);
+  window.createImageBitmap = ((image: ImageBitmapSource, options?: ImageBitmapOptions) => {
+    seen.decoded++;
+    return decode(image, options);
+  }) as typeof createImageBitmap;
   const get = OffscreenCanvas.prototype.getContext;
   OffscreenCanvas.prototype.getContext = function (this: OffscreenCanvas, ...args: unknown[]) {
     const context = Reflect.apply(get, this, args);
@@ -68,6 +73,7 @@ export const seen = (page: Page) =>
   page.evaluate(() => ({
     frames: window.seen.frames,
     finished: window.seen.finished,
+    decoded: window.seen.decoded,
     made: window.seen.contexts.length,
     live: window.seen.contexts.filter((context) => !context.isContextLost()).length,
   }));

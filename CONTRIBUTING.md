@@ -23,7 +23,8 @@ npm run check                    # everything that CI does
 ## Find your way around
 
 - `src/element.ts` is the element: its attributes, methods and events.
-- `src/stage.ts` is the one frame loop, which decides who is drawn and when to stop.
+- `src/clock.ts` says where an animation is, from the real time.
+- `src/stage.ts` is the one frame loop, which decides who is drawn, when to stop and which images to keep ready.
 - `src/renderer.ts` chooses between `src/webgl.ts` and `src/canvas2d.ts`.
 - `src/assets.ts` loads files, and shares them between elements.
 - `src/wasm.ts` calls the C library, through `native/glue.c`.
