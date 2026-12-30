@@ -1,12 +1,13 @@
 // The <with-bones> element: its attributes, methods and events.
 //
-// `#load` gets the file that `src` names, and `#layOut` works out which part of it to show. From then on the
+// `#load` gets the file that `src` names and the image to draw it with, and `#layOut` works out which part of it to show. From then on the
 // stage asks for a picture whenever one is needed, and `#pictureAt` makes it. Other files do the rest:
 // playback.ts keeps the time, display.ts has what is inside the element, and stage.ts has the frame loop.
 
-import { type Asset, loadAsset } from './assets.ts';
 import { BaseElement } from './base.ts';
 import { Display } from './display.ts';
+import { loadFile, type SpriteFile } from './file.ts';
+import { loadImage, type SpriteImage } from './image.ts';
 import { now } from './now.ts';
 import type { Picture } from './picture.ts';
 import { Playback } from './playback.ts';
@@ -34,7 +35,16 @@ const stage = new Stage();
  * ```
  */
 export class WithBonesElement extends BaseElement {
-  static readonly observedAttributes = ['src', 'animation', 'loop', 'viewbox', 'alt', 'poster', 'paused'];
+  static readonly observedAttributes = [
+    'src',
+    'image',
+    'animation',
+    'loop',
+    'viewbox',
+    'alt',
+    'poster',
+    'paused',
+  ];
 
   /** Called when an animation that does not loop ends. The same as listening for `finish`. */
   onfinish: ((this: WithBonesElement, event: Event) => unknown) | null = null;
@@ -43,8 +53,10 @@ export class WithBonesElement extends BaseElement {
   readonly #display = new Display(this);
   readonly #playback = this.#makePlayback();
   readonly #actor = this.#makeActor();
-  /** Null until it is loaded. */
-  #asset: Asset | null = null;
+  /** Null until both it and an image are loaded. */
+  #file: SpriteFile | null = null;
+  /** The image that it is drawn with. */
+  #image: SpriteImage | null = null;
   /** The part of the sprite to show. */
   #view: View | null = null;
   /** What `setAnimation` was told about looping, if anything. */
@@ -52,9 +64,9 @@ export class WithBonesElement extends BaseElement {
   #isOnScreen = false;
   /** Whether the picture on the canvas is out of date. */
   #isStale = true;
-  /** The asset whose image the stage keeps ready for this element. */
-  #keptAsset: Asset | null = null;
-  /** Goes up each time that src changes, so that a slow file cannot replace a newer one. */
+  /** The image that the stage keeps ready for this element. */
+  #keptImage: SpriteImage | null = null;
+  /** Goes up each time that something else is wanted, so that a slow download cannot replace a newer one. */
   #request = 0;
 
   constructor() {
@@ -64,13 +76,25 @@ export class WithBonesElement extends BaseElement {
 
   // ---- What to show ----
 
-  /** The URL of the sprite's JSON file. Its image is found from there. */
+  /** The URL of the sprite's JSON file. */
   get src(): string {
-    const src = this.getAttribute('src');
-    return src === null ? '' : new URL(src, this.baseURI).href;
+    return this.#urlIn('src');
   }
   set src(url: string) {
     this.setAttribute('src', url);
+  }
+
+  /**
+   * The URL of an image to draw the sprite with, such as another skin or a smaller copy. It needs the same
+   * proportions as the image that the file names, with everything in the same place. Empty uses that one.
+   *
+   * It can be changed at any time. The animation goes on, with the old image until the new one is ready.
+   */
+  get image(): string {
+    return this.#urlIn('image');
+  }
+  set image(url: string) {
+    this.setAttribute('image', url);
   }
 
   /**
@@ -101,12 +125,12 @@ export class WithBonesElement extends BaseElement {
 
   /** The names of the animations in the file. Empty until it is loaded. */
   get animations(): string[] {
-    return [...(this.#asset?.animations.keys() ?? [])];
+    return [...(this.#file?.animations.keys() ?? [])];
   }
 
   /** Whether the file and its image are loaded. */
   get loaded(): boolean {
-    return this.#asset !== null;
+    return this.#file !== null;
   }
 
   // ---- Playing ----
@@ -206,11 +230,15 @@ export class WithBonesElement extends BaseElement {
 
   attributeChangedCallback(name: string, before: string | null, now: string | null): void {
     if (name === 'src') {
+      this.#clear();
       void this.#load(); // even if it is the same, to try again
       return;
     }
     if (before === now) return;
     switch (name) {
+      case 'image':
+        void this.#load();
+        break;
       case 'animation':
         this.#loopOption = undefined;
         this.#restart();
@@ -238,28 +266,44 @@ export class WithBonesElement extends BaseElement {
 
   // ---- Load, lay out and draw ----
 
+  /** What is on screen already stays there until this is done. */
   async #load(): Promise<void> {
     const request = ++this.#request;
-    this.#setAsset(null);
-    this.#restart();
+    const isOutdated = () => request !== this.#request;
     if (!this.getAttribute('src')) return;
     try {
-      const asset = await loadAsset(this.src);
-      if (request !== this.#request) return;
-      this.#setAsset(asset);
+      if (this.image) void loadImage(this.image); // at the same time as the file
+      const file = await loadFile(this.src);
+      if (isOutdated()) return;
+      const imageUrl = this.image || file.imageUrl;
+      if (!imageUrl) throw new Error(`${this.src}: it does not name an image`);
+      const image = await loadImage(imageUrl);
+      if (this.#isOnScreen && this.#image) await stage.decodeEarly(image);
+      if (isOutdated()) return;
+      this.#show(file, image);
     } catch (error) {
-      if (request === this.#request) this.#fail(error);
-      return;
+      if (!isOutdated()) this.#fail(error);
     }
-    this.#layOut();
-    this.#warnAboutAnimation();
+  }
+
+  #show(file: SpriteFile, image: SpriteImage): void {
+    const isNewFile = file !== this.#file;
+    this.#file = file;
+    this.#image = image;
+    this.#keepImage();
+    this.#playback.update();
+    if (isNewFile) {
+      this.#layOut();
+      this.#warnAboutAnimation();
+    }
+    this.#redraw();
     this.dispatchEvent(new Event('load'));
   }
 
   /** Works out which part to show, and how large it is without any CSS. */
   #layOut(): void {
-    if (!this.#asset) return;
-    const { imageSize, defaultView } = this.#asset;
+    if (!this.#file) return;
+    const { imageSize, defaultView } = this.#file;
     this.#view = parseViewbox(this.viewbox, imageSize) ?? defaultView;
     this.#display.setSize({
       width: this.#view.width * imageSize.width,
@@ -271,15 +315,16 @@ export class WithBonesElement extends BaseElement {
   /** The time is in milliseconds, like `performance.now()`. */
   #pictureAt(time: number): Picture | null {
     this.#isStale = false;
-    const asset = this.#asset;
+    const file = this.#file;
+    const image = this.#image;
     const view = this.#view;
-    if (!asset || !view) return null;
+    if (!file || !image || !view) return null;
     const context = this.#display.fitCanvas();
     if (!context) return null;
     const { width, height } = context.canvas;
     const animation = this.#current?.name ?? null;
     const place = this.#placeToPose(time);
-    return { context, asset, view, width, height, pose: () => asset.pose(animation, place) };
+    return { context, image, view, width, height, pose: () => file.pose(animation, place) };
   }
 
   /** At its very end, an animation that the file says is looping would be back at its start. */
@@ -294,14 +339,22 @@ export class WithBonesElement extends BaseElement {
   /** The chosen animation, if the file has it. */
   get #current(): AnimationInfo | undefined {
     const name = this.animation;
-    return name === null ? undefined : this.#asset?.animations.get(name);
+    return name === null ? undefined : this.#file?.animations.get(name);
   }
 
-  #setAsset(asset: Asset | null): void {
-    this.#asset = asset;
-    if (!asset) this.#display.showPlaceholder();
+  /** Empty if there is no such attribute. */
+  #urlIn(attribute: string): string {
+    const url = this.getAttribute(attribute);
+    return url ? new URL(url, this.baseURI).href : '';
+  }
+
+  /** Goes back to having nothing loaded. */
+  #clear(): void {
+    this.#file = null;
+    this.#image = null;
+    this.#display.showPlaceholder();
     this.#keepImage();
-    this.#playback.update();
+    this.#restart();
   }
 
   #setOnScreen(isOnScreen: boolean): void {
@@ -319,11 +372,11 @@ export class WithBonesElement extends BaseElement {
 
   /** Has the stage keep the image ready for as long as this is on screen, so that a click starts at once. */
   #keepImage(): void {
-    const wanted = this.#isOnScreen ? this.#asset : null;
-    if (wanted === this.#keptAsset) return;
+    const wanted = this.#isOnScreen ? this.#image : null;
+    if (wanted === this.#keptImage) return;
     if (wanted) stage.keepImage(wanted);
-    if (this.#keptAsset) stage.letGoOfImage(this.#keptAsset);
-    this.#keptAsset = wanted;
+    if (this.#keptImage) stage.letGoOfImage(this.#keptImage);
+    this.#keptImage = wanted;
   }
 
   #restart(): void {
@@ -334,7 +387,7 @@ export class WithBonesElement extends BaseElement {
 
   #redraw(): void {
     this.#isStale = true;
-    if (this.#isOnScreen && this.#asset) stage.wake();
+    if (this.#isOnScreen && this.#file) stage.wake();
   }
 
   #finish(): void {
@@ -347,15 +400,15 @@ export class WithBonesElement extends BaseElement {
     this.dispatchEvent(event);
   }
 
+  /** What is on screen already stays there. */
   #fail(error: unknown): void {
-    this.#setAsset(null);
     const message = error instanceof Error ? error.message : String(error);
     const isUnhandled = this.dispatchEvent(new ErrorEvent('error', { error, message, cancelable: true }));
     if (isUnhandled) console.error(`<with-bones> ${message}`);
   }
 
   #warnAboutAnimation(): void {
-    const isMissing = this.#asset && this.animation !== null && !this.#current;
+    const isMissing = this.#file && this.animation !== null && !this.#current;
     if (!isMissing) return;
     const others = this.animations.map((name) => `"${name}"`).join(', ') || 'none';
     console.warn(`<with-bones> ${this.src} has no animation "${this.animation}". It has: ${others}`);
@@ -367,7 +420,7 @@ export class WithBonesElement extends BaseElement {
     const element = this;
     return new Playback({
       get duration() {
-        return element.#asset ? element.duration : null;
+        return element.#file ? element.duration : null;
       },
       get loop() {
         return element.loop;
@@ -386,8 +439,8 @@ export class WithBonesElement extends BaseElement {
   #makeActor(): Actor {
     const element = this;
     return {
-      get asset() {
-        return element.#asset;
+      get image() {
+        return element.#image;
       },
       get needsDrawing() {
         return element.#isStale || element.#playback.isMoving;
@@ -401,7 +454,10 @@ export class WithBonesElement extends BaseElement {
         this.#display.showCanvas();
         this.#playback.tellIfEnded();
       },
-      failed: (error) => this.#fail(error),
+      failed: (error) => {
+        this.#clear();
+        this.#fail(error);
+      },
     };
   }
 }

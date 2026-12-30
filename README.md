@@ -53,8 +53,13 @@ They can all be changed at any time.
 | `loop`      | `loop` or `loop="true"` starts again at the end, and `loop="false"` stops there. Without it, the file decides. |
 | `paused`    | Waits for `play()`.                                                                                            |
 | `alt`       | Describes the picture. Leave it empty for decoration, as with an image.                                        |
+| `image`     | An image to use instead of the one that the file names, such as another skin.                                  |
 | `poster`    | An image to show until the sprite is ready, and if it cannot be loaded.                                        |
 | `viewbox`   | The part to show, as `"x y width height"` in pixels of the sprite's image, from the top left.                  |
+
+An `image` needs the same proportions as the one that the file names, with everything in the same place. It can have
+another resolution, so it can also be a smaller copy for small screens. Change it at any time: the animation goes on, and
+the old image stays until the new one is ready. Elements with different images still share one copy of the file.
 
 Without a `viewbox`, it shows the `frame` that is stored in the file, which you can set in the With Bones editor.
 Without that either, it shows everything that any of the sprite's animations reach.

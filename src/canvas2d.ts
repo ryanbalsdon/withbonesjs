@@ -3,16 +3,16 @@
 
 import type { Picture } from './picture.ts';
 
-export function drawWithCanvas2D({ context, asset, view, width, height, pose }: Picture): void {
-  const image = asset.bitmap;
+export function drawWithCanvas2D({ context, image, view, width, height, pose }: Picture): void {
+  const { bitmap } = image;
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.clearRect(0, 0, width, height);
-  if (!image) return;
+  if (!bitmap) return;
   const mesh = pose();
   const x = (vertex: number) => ((mesh.x(vertex) - view.x) / view.width) * width;
   const y = (vertex: number) => height - ((mesh.y(vertex) - view.y) / view.height) * height;
-  const u = (vertex: number) => mesh.u(vertex) * image.width;
-  const v = (vertex: number) => mesh.v(vertex) * image.height;
+  const u = (vertex: number) => mesh.u(vertex) * bitmap.width;
+  const v = (vertex: number) => mesh.v(vertex) * bitmap.height;
 
   for (let i = 0; i < mesh.count; i += 3) {
     const alpha = mesh.alpha(i);
@@ -40,7 +40,7 @@ export function drawWithCanvas2D({ context, asset, view, width, height, pose }: 
     context.lineTo(x2, y2);
     context.clip();
     context.transform(xPerU, yPerU, xPerV, yPerV, x0 - xPerU * u0 - xPerV * v0, y0 - yPerU * u0 - yPerV * v0);
-    context.drawImage(image, left, top, w, h, left, top, w, h);
+    context.drawImage(bitmap, left, top, w, h, left, top, w, h);
     context.restore();
   }
 }

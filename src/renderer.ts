@@ -4,8 +4,8 @@
 // may be ours. Making another straight away could take one from someone else, who may do the same, so each
 // time ours is taken there is a longer wait before trying again. Pictures keep moving with Canvas 2D.
 
-import type { Asset } from './assets.ts';
 import { drawWithCanvas2D } from './canvas2d.ts';
+import type { SpriteImage } from './image.ts';
 import type { Picture } from './picture.ts';
 import { WebGLPainter } from './webgl.ts';
 
@@ -27,8 +27,8 @@ export class Renderer {
   }
 
   /** Drops an image's texture until it is drawn again. */
-  dropImage(asset: Asset): void {
-    this.#painter?.dropImage(asset);
+  dropImage(image: SpriteImage): void {
+    this.#painter?.dropImage(image);
   }
 
   /** Does without the WebGL context and its textures until something is drawn again. */

@@ -3,7 +3,7 @@
 // Everything goes into one sheet, which is fetched from the GPU once and then copied into the elements' own
 // canvases. Fetching each picture by itself waits for the GPU every time, which is several times slower.
 
-import type { Asset } from './assets.ts';
+import type { SpriteImage } from './image.ts';
 import { MESH_SIZES, type MeshArray } from './mesh.ts';
 import type { Picture } from './picture.ts';
 import { packSheets, type Sheet } from './sheet.ts';
@@ -16,7 +16,7 @@ export class WebGLPainter {
   readonly #gl: WebGL2RenderingContext;
   readonly #view: WebGLUniformLocation | null;
   readonly #buffers: Record<MeshArray, WebGLBuffer>;
-  readonly #textures = new Map<Asset, WebGLTexture>();
+  readonly #textures = new Map<SpriteImage, WebGLTexture>();
 
   /** Returns null if there is no WebGL 2 to be had. */
   static create(onLost: () => void): WebGLPainter | null {
@@ -59,9 +59,9 @@ export class WebGLPainter {
   }
 
   /** Drops an image's texture until it is drawn again. */
-  dropImage(asset: Asset): void {
-    this.#gl.deleteTexture(this.#textures.get(asset) ?? null);
-    this.#textures.delete(asset);
+  dropImage(image: SpriteImage): void {
+    this.#gl.deleteTexture(this.#textures.get(image) ?? null);
+    this.#textures.delete(image);
   }
 
   /** The page can use it for something else. */
@@ -79,10 +79,10 @@ export class WebGLPainter {
     }
   }
 
-  #drawPicture({ asset, view, pose }: Picture): void {
+  #drawPicture({ image, view, pose }: Picture): void {
     const gl = this.#gl;
     const mesh = pose();
-    gl.bindTexture(gl.TEXTURE_2D, this.#textureOf(asset));
+    gl.bindTexture(gl.TEXTURE_2D, this.#textureOf(image));
     gl.uniform4f(this.#view, view.x, view.y, view.width, view.height);
     for (const array of Object.keys(this.#buffers) as MeshArray[]) {
       gl.bindBuffer(gl.ARRAY_BUFFER, this.#buffers[array]);
@@ -111,11 +111,11 @@ export class WebGLPainter {
     if (this.#canvas.height !== height) this.#canvas.height = height;
   }
 
-  #textureOf(asset: Asset): WebGLTexture | null {
-    let texture = this.#textures.get(asset);
-    if (!texture && asset.bitmap) {
-      texture = addTexture(this.#gl, asset.bitmap);
-      this.#textures.set(asset, texture);
+  #textureOf(image: SpriteImage): WebGLTexture | null {
+    let texture = this.#textures.get(image);
+    if (!texture && image.bitmap) {
+      texture = addTexture(this.#gl, image.bitmap);
+      this.#textures.set(image, texture);
     }
     return texture ?? null;
   }
