@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>With Bones on a page</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#cbd0d6, #40464e); --quiet: light-dark(#59616b, #a3abb5); --panel: light-dark(#f3f5f7, #1d2126); }
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 1100px; padding: 0 16px 64px; }
+  h1 { margin: 24px 0 4px; }
+  h2 { margin: 40px 0 4px; }
+  p { margin: 4px 0 12px; max-width: 70ch; }
+  figcaption { color: var(--quiet); font-size: 14px; }
+  #meter { position: sticky; top: 0; z-index: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 12px 0;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 2px 12px; font-variant-numeric: tabular-nums; }
+  #meter span { color: var(--quiet); font-size: 12px; display: block; line-height: 1.2; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 12px; }
+  figure { margin: 0; }
+  figure with-bones { width: 100%; }
+  #field { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  #field with-bones { height: 110px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button { font: inherit; padding: 6px 12px; }
+</style>
+</head>
+<body>
+<h1>With Bones on a page</h1>
+<p>Each picture is a <code>&lt;with-bones&gt;</code> element.</p>
+<div id="meter"></div>
+
+<h2>Play once, then stop</h2>
+<p>When the last one ends, the frame loop stops. Three seconds later the WebGL context is let go, and only the final pictures remain.</p>
+<div class="controls">
+  <button id="replay" type="button">Play all again</button>
+</div>
+<div class="row" id="once"></div>
+
+<h2>Without WebGL</h2>
+<p>A browser can take a WebGL context away when a page has too many. This does the same. Pictures keep moving with Canvas 2D, and WebGL comes back after a while. Each time it is taken, the wait is twice as long.</p>
+<div class="controls">
+  <button id="take" type="button">Take WebGL away</button>
+</div>
+
+<h2>How many?</h2>
+<p>Only the ones near the screen are drawn. Scroll to see more start.</p>
+<div class="controls">
+  <button data-add="20" type="button">Add 20</button>
+  <button data-add="200" type="button">Add 200</button>
+  <button data-add="2000" type="button">Add 2000</button>
+  <button id="clear" type="button">Remove all</button>
+  <label><input type="checkbox" id="looping"> loop</label>
+</div>
+<div id="field"></div>
+<script type="module" src="demo.js"></script>
+</body>
+</html>

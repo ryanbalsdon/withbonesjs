@@ -1,4 +1,4 @@
-// The few calls that the page needs, with plain numbers going in and out.
+// The few calls that src/wasm.ts needs, with plain numbers and pointers going in and out.
 
 #include <emscripten.h>
 #include <withbones/sprite.h>

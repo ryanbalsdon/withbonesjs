@@ -1,0 +1,66 @@
+import { colours, element, expect, flag, GREEN, open, RED, test } from './page.ts';
+
+const size = (e: Element) => {
+  const { width, height } = e.getBoundingClientRect();
+  return [width, height];
+};
+
+test('has the size of its picture, and keeps its shape in CSS', async ({ page }) => {
+  await open(page, flag('', ''));
+  await expect.poll(() => element(page, size)).toEqual([64, 32]);
+  await element(page, (e) => {
+    e.style.width = '200px';
+  });
+  expect(await element(page, size)).toEqual([200, 100]);
+  await element(page, (e) => {
+    e.style.cssText = 'height: 50px';
+  });
+  expect(await element(page, size)).toEqual([100, 50]);
+  await element(page, (e) => {
+    e.viewbox = '32 0 32 32';
+  });
+  expect(await element(page, size)).toEqual([50, 50]);
+  await expect.poll(() => colours(page)).toEqual({ left: GREEN, right: GREEN });
+});
+
+test('tells when it is loaded, and what is in the file', async ({ page }) => {
+  await open(page, '');
+  const animations = await page.evaluate(async () => {
+    const e = document.createElement('with-bones');
+    e.src = 'flag.json';
+    await new Promise((done) => e.addEventListener('load', done));
+    return [e.animations, e.duration];
+  });
+  expect(animations).toEqual([['lose green', 'lose red', 'blink'], 0]);
+});
+
+test('shows the poster and says what is wrong when a file is broken', async ({ page }) => {
+  await open(page, '');
+  const message = await page.evaluate(async () => {
+    const e = document.createElement('with-bones');
+    e.poster = 'flag.png';
+    e.src = 'broken.json';
+    document.body.append(e);
+    return new Promise<string>((done) => e.addEventListener('error', (event) => done(event.message)));
+  });
+  expect(message).toMatch(/broken\.json: .*cutt/);
+  await element(page, (e) => {
+    e.style.cssText = 'width: 64px; height: 32px';
+  });
+  await expect(page.locator('with-bones img')).toBeVisible();
+  await element(page, (e) => {
+    e.src = 'flag.json';
+  });
+  await expect.poll(() => colours(page)).toEqual({ left: RED, right: GREEN });
+  await expect(page.locator('with-bones img')).toBeHidden();
+});
+
+test('is an image with a name to assistive technology', async ({ page, browserName }) => {
+  // Playwright's own getByRole does not know about ElementInternals, so this asks the browser.
+  test.skip(browserName !== 'chromium', 'only Chromium shows its accessibility tree');
+  await open(page, flag('alt="A flag"') + flag('alt=""'));
+  const session = await page.context().newCDPSession(page);
+  const { nodes } = await session.send('Accessibility.getFullAXTree');
+  const images = nodes.filter(({ role, ignored }) => role?.value === 'image' && !ignored);
+  expect(images.map(({ name }) => name?.value)).toEqual(['A flag']);
+});

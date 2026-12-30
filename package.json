@@ -1,0 +1,70 @@
+{
+  "name": "withbones",
+  "version": "0.1.0",
+  "description": "A <with-bones> element that shows skeletal 2D animations like images. Any number of them, and none cost anything once they stop.",
+  "keywords": [
+    "animation",
+    "skeletal-animation",
+    "sprite",
+    "2d",
+    "web-component",
+    "custom-element",
+    "webgl",
+    "wasm"
+  ],
+  "license": "MIT",
+  "author": "Ryan Balsdon",
+  "type": "module",
+  "sideEffects": [
+    "./dist/index.js",
+    "./src/index.ts"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./element": {
+      "types": "./dist/element.d.ts",
+      "default": "./dist/element.js"
+    },
+    "./withbones.wasm": "./dist/withbones.wasm",
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "THIRD_PARTY_LICENSES.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "setup": "git submodule update --init vendor/withbones && git -C vendor/withbones submodule update --init vendor/yyjson",
+    "build": "node scripts/build-wasm.mjs && node scripts/build.mjs && tsc -p tsconfig.build.json",
+    "demo": "npm run build && node scripts/demo.mjs",
+    "format": "biome check --write",
+    "lint": "biome check",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run test:unit && npm run test:browser",
+    "test:unit": "vitest run",
+    "test:browser": "playwright test",
+    "check:package": "publint --strict && attw --pack . --profile esm-only --exclude-entrypoints withbones.wasm",
+    "check": "npm run lint && npm run typecheck && npm run build && npm test && npm run check:package",
+    "prepublishOnly": "npm run check"
+  },
+  "allowScripts": {
+    "esbuild": true
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.6",
+    "@biomejs/biome": "^2.6.12",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "publint": "^0.3.25",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
