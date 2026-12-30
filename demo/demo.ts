@@ -81,6 +81,16 @@ tag.value = `<with-bones
 ></with-bones>`;
 showTag();
 
+// ---- Swap the skin. The page shows the script that does that, so this only has the animations ----
+
+const dino = find<WithBonesElement>('#dino');
+const wardrobe = find<HTMLFormElement>('[name=wardrobe]');
+const animations = wardrobe.elements.namedItem('animation') as RadioNodeList;
+
+for (const choice of wardrobe.querySelectorAll<HTMLInputElement | HTMLButtonElement>('[name=animation]'))
+  choice.onclick = () => dino.setAnimation(choice.value);
+dino.onfinish = () => dino.setAnimation(animations.value); // the loop that is still checked
+
 // ---- Drag through time ----
 
 const desk = find<WithBonesElement>('#desk');

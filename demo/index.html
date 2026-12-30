@@ -127,15 +127,9 @@ for (const button of document.querySelectorAll('#clickable button')) {
 </script>
 <script type="module" id="skin-script">
 const dino = document.querySelector('#dino');
-const { skin, animation } = document.forms.wardrobe.elements;
 
-for (const choice of skin)
-  choice.onclick = () => { dino.image = choice.value; };
-for (const choice of animation)
-  choice.onclick = () => dino.setAnimation(choice.value);
-
-// The loop that is still checked.
-dino.onfinish = () => dino.setAnimation(animation.value);
+for (const skin of document.forms.wardrobe.skin)
+  skin.onclick = () => { dino.image = skin.value; };
 </script>
 </body>
 </html>
