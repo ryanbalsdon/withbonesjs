@@ -286,7 +286,7 @@ figcaption {
   grid-template-columns: 1fr 1fr;
   gap: 28px;
   align-items: center;
-  margin-top: 20px;
+  margin-bottom: 20px;
 }
 
 .wardrobe .stage {
