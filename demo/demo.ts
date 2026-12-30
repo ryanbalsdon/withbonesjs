@@ -41,15 +41,6 @@ showStill();
 
 // ---- Change the tag ----
 
-const presets: Record<string, string> = {
-  Magician: '<with-bones\n  src="sunbinder.json"\n  animation="idle"\n  style="width: 100%"\n></with-bones>',
-  'Just the skull':
-    '<with-bones\n  src="bonecurl.json"\n  animation="idle"\n  viewbox="660 20 480 440"\n  style="width: 380px"\n></with-bones>',
-  'Play once':
-    '<with-bones\n  src="sunbinder.json"\n  animation="idle"\n  loop="false"\n  viewbox="440 150 2100 950"\n  style="width: 440px"\n></with-bones>',
-  'At rest': '<with-bones\n  src="thegrind.json"\n  style="width: 440px"\n></with-bones>',
-};
-
 const tag = find<HTMLTextAreaElement>('#tag');
 const note = find('#tag-note');
 let typing: ReturnType<typeof setTimeout> | undefined;
@@ -77,23 +68,16 @@ function showTag(): void {
   find('#tag-stage').replaceChildren(element);
 }
 
-function choose(markup: string): void {
-  tag.value = markup;
-  showTag();
-}
-
-for (const [name, markup] of Object.entries(presets)) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.textContent = name;
-  button.onclick = () => choose(markup);
-  find('#presets').append(button);
-}
 tag.oninput = () => {
   clearTimeout(typing);
   typing = setTimeout(showTag, 300);
 };
-choose(presets.Magician ?? '');
+tag.value = `<with-bones
+  src="sunbinder.json"
+  animation="idle"
+  style="width: 100%"
+></with-bones>`;
+showTag();
 
 // ---- Drag through time ----
 

@@ -133,25 +133,6 @@ button:hover {
   outline-offset: 3px;
 }
 
-.controls,
-.presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-  margin-bottom: 16px;
-}
-
-.presets button {
-  background: var(--raised);
-  color: var(--text);
-  padding: 6px 14px;
-}
-
-.presets button:hover {
-  background: var(--line);
-}
-
 input {
   accent-color: var(--sun);
 }
@@ -174,13 +155,7 @@ input {
 
 /* ---- Change the tag ---- */
 
-.bench {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
-  gap: 20px;
-}
-
-.bench label {
+label {
   display: block;
   margin-bottom: 6px;
   color: var(--quiet);
@@ -203,8 +178,8 @@ textarea {
 .stage {
   display: grid;
   place-items: center;
-  min-height: 300px;
-  padding: 16px;
+  min-height: 120px;
+  margin-bottom: 16px;
   overflow: hidden;
   background: var(--raised);
   border-radius: 10px;
