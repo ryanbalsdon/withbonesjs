@@ -60,6 +60,36 @@
   </section>
 
   <section>
+    <h2>Swap the skin</h2>
+    <p>Set <code>image</code> to draw the same bones with another picture. The animation does not miss a step, and all three skins share one file of animations.</p>
+    <div class="wardrobe">
+      <div class="stage"><with-bones id="dino" src="dino.json" image="dino_red.png" animation="idle" alt="A small, furious dinosaur"></with-bones></div>
+      <form autocomplete="off">
+        <fieldset class="skins">
+          <legend>Skin</legend>
+          <label><input type="radio" name="skin" value="dino_red.png" checked><with-bones src="dino.json" image="dino_red_small.png" alt=""></with-bones>Red</label>
+          <label><input type="radio" name="skin" value="dino_yellow.png"><with-bones src="dino.json" image="dino_yellow_small.png" alt=""></with-bones>Yellow</label>
+          <label><input type="radio" name="skin" value="dino_blue.png"><with-bones src="dino.json" image="dino_blue_small.png" alt=""></with-bones>Blue</label>
+        </fieldset>
+        <fieldset>
+          <legend>Loops</legend>
+          <label><input type="radio" name="loop" value="idle" checked>Idle</label>
+          <label><input type="radio" name="loop" value="walk">Walk</label>
+          <label><input type="radio" name="loop" value="run">Run</label>
+          <label><input type="radio" name="loop" value="smoulder">Smoulder</label>
+        </fieldset>
+        <fieldset id="once">
+          <legend>Plays once, then goes back to the loop</legend>
+          <button type="button" value="jump">Jump</button>
+          <button type="button" value="fire_hit">Fire hit</button>
+          <button type="button" value="summon">Summon</button>
+        </fieldset>
+      </form>
+    </div>
+    <pre data-script="#skin-script"></pre>
+  </section>
+
+  <section>
     <h2>Drag through time</h2>
     <p>Set <code>currentTime</code> to go anywhere in an animation. Between keyframes the bones are posed for that exact moment, so there are no in-between frames to run out of.</p>
     <with-bones id="desk" src="thegrind.json" animation="idle" paused alt="A dwarf writes at a crowded workbench, and one of his drawings grows wings and flies away"></with-bones>
@@ -94,6 +124,24 @@ for (const button of document.querySelectorAll('#clickable button')) {
   button.onclick = () => sprite.setAnimation('click');
   sprite.onfinish = () => sprite.setAnimation('idle');
 }
+</script>
+<script type="module" id="skin-script">
+const dino = document.querySelector('#dino');
+let loop = 'idle';
+
+for (const skin of document.querySelectorAll('[name=skin]'))
+  skin.onclick = () => { dino.image = skin.value; };
+
+for (const choice of document.querySelectorAll('[name=loop]'))
+  choice.onclick = () => {
+    loop = choice.value;
+    dino.setAnimation(loop);
+  };
+
+for (const button of document.querySelectorAll('#once button'))
+  button.onclick = () => dino.setAnimation(button.value);
+
+dino.onfinish = () => dino.setAnimation(loop);
 </script>
 </body>
 </html>

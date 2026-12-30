@@ -23,8 +23,10 @@ copyFileSync('demo/style.css', `${out}/style.css`);
 copyFileSync(`${bones}/viewer/assets/TitanOne-Regular.ttf`, `${out}/TitanOne-Regular.ttf`);
 copyFileSync(`${bones}/editor/assets/FiraSans-Medium.ttf`, `${out}/FiraSans-Medium.ttf`);
 copyFileSync('dist/withbones.wasm', `${out}/withbones.wasm`);
-for (const name of ['bonecurl', 'sunbinder', 'thegrind']) {
+for (const name of ['bonecurl', 'sunbinder', 'thegrind', 'dino'])
   copyFileSync(`${bones}/samples/${name}.json`, `${out}/${name}.json`);
+const dinos = ['red', 'yellow', 'blue'].flatMap((colour) => [`dino_${colour}`, `dino_${colour}_small`]);
+for (const name of ['bonecurl', 'sunbinder', 'thegrind', ...dinos]) {
   if (isNewer(`${out}/${name}.png`, `${bones}/samples/${name}.png`)) continue;
   // The images are in Git LFS. This gets the real ones even if the checkout only has pointers.
   const input = readFileSync(`${bones}/samples/${name}.png`);

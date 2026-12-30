@@ -279,6 +279,91 @@ figcaption {
   width: 100%;
 }
 
+/* ---- Swap the skin ---- */
+
+.wardrobe {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.wardrobe .stage {
+  margin: 0;
+}
+
+#dino {
+  width: min(100%, 480px);
+}
+
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
+}
+
+fieldset:last-child {
+  margin: 0;
+}
+
+legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--quiet);
+  font-size: 15px;
+}
+
+/* A choice looks like a button. The radio button itself is only there for the keyboard and screen readers. */
+fieldset label {
+  position: relative;
+  margin: 0;
+  padding: 7px 16px;
+  color: var(--text);
+  font-size: inherit;
+  background: var(--raised);
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.skins label {
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  text-align: center;
+}
+
+fieldset label:hover {
+  background: var(--line);
+}
+
+fieldset label:has(:checked) {
+  color: var(--bone);
+  border-color: var(--sun);
+}
+
+fieldset label:has(:focus-visible) {
+  outline: 3px solid var(--spark);
+  outline-offset: 3px;
+}
+
+fieldset input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.skins with-bones {
+  display: block;
+  width: min(100%, 130px);
+  margin: 0 auto;
+}
+
 /* ---- Drag through time ---- */
 
 #desk {
@@ -360,6 +445,11 @@ footer .note {
 }
 
 @media (max-width: 860px) {
+  .wardrobe {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
   .split {
     grid-template-columns: 1fr;
     gap: 12px;
