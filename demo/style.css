@@ -165,10 +165,10 @@ input {
   padding-top: 24px;
 }
 
-/* As high as two lines of the title. */
+/* As high as three lines of the title. */
 #hero {
   flex: none;
-  width: calc(var(--title) * 2.2);
+  width: calc(var(--title) * 3.3);
   aspect-ratio: 1;
 }
 
