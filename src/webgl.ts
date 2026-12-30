@@ -98,13 +98,13 @@ export class WebGLPainter {
     return failed < 0 ? [] : sheets.slice(failed).flatMap(({ places }) => places.map(({ item }) => item));
   }
 
-  forget(asset: Asset): void {
+  dropImage(asset: Asset): void {
     this.#gl.deleteTexture(this.#textures.get(asset) ?? null);
     this.#textures.delete(asset);
   }
 
-  /** Gives the context back, so that the page can use it for something else. */
-  release(): void {
+  /** The page can use it for something else. */
+  giveBackContext(): void {
     this.#gl.getExtension('WEBGL_lose_context')?.loseContext();
   }
 

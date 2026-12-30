@@ -26,16 +26,16 @@ export class Renderer {
     left.forEach(drawWithCanvas2D);
   }
 
-  /** Lets go of an image's texture until it is drawn again. */
-  forget(asset: Asset): void {
-    this.#painter?.forget(asset);
+  /** Drops an image's texture until it is drawn again. */
+  dropImage(asset: Asset): void {
+    this.#painter?.dropImage(asset);
   }
 
-  /** Lets go of the WebGL context and its textures until something is drawn again. */
-  release(): void {
+  /** Does without the WebGL context and its textures until something is drawn again. */
+  giveBackContext(): void {
     const painter = this.#painter;
     this.#painter = null; // first, so that losing it is not a surprise
-    painter?.release();
+    painter?.giveBackContext();
   }
 
   #getPainter(): WebGLPainter | null {

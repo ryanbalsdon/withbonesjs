@@ -3,7 +3,7 @@
 import { Bounds, type Size, type View, viewOf } from './view.ts';
 import { loadBones, type Mesh, type Sprite } from './wasm.ts';
 
-export interface Animation {
+export interface AnimationInfo {
   name: string;
   /** In seconds. */
   length: number;
@@ -51,7 +51,7 @@ async function fetchOk(url: string): Promise<Response> {
 export class Asset {
   /** The size of the image that the places in the file are measured in. */
   readonly imageSize: Size;
-  readonly animations: ReadonlyMap<string, Animation>;
+  readonly animations: ReadonlyMap<string, AnimationInfo>;
   readonly #sprite: Sprite;
   /** The area that the artist meant to be seen. */
   readonly #frame: View | null;
@@ -109,8 +109,8 @@ export class Asset {
     return this.#decoding;
   }
 
-  /** Forgets the decoded image, which is much larger than the file. */
-  releaseBitmap(): void {
+  /** Drops the decoded image, which is much larger than the file. */
+  dropBitmap(): void {
     if (!this.#bitmap) return;
     this.#bitmap.close();
     this.#bitmap = null;
