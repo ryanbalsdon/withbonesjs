@@ -1,0 +1,3 @@
+[submodule "vendor/withbones"]
+	path = vendor/withbones
+	url = git@github.com:ryanbalsdon/withbones.git

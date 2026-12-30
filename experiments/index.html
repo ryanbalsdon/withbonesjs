@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>With Bones on a page</title>
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#cbd0d6, #40464e); --quiet: light-dark(#59616b, #a3abb5); --panel: light-dark(#f3f5f7, #1d2126); }
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 1100px; padding: 0 16px 64px; }
+  h1 { margin: 24px 0 4px; } h2 { margin: 40px 0 4px; }
+  p { margin: 4px 0 12px; max-width: 70ch; }
+  .quiet, figcaption { color: var(--quiet); font-size: 14px; }
+  #meter { position: sticky; top: 0; z-index: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 12px 0;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 2px 12px; font-variant-numeric: tabular-nums; }
+  #meter span { color: var(--quiet); font-size: 12px; display: block; line-height: 1.2; } #meter b { font-size: 15px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+  figure { margin: 0; } figure with-bones { width: 100%; }
+  #field { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } #field with-bones { height: 110px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button, select { font: inherit; padding: 6px 12px; }
+</style>
+<h1>With Bones on a page</h1>
+<p>Each picture is a <code>&lt;with-bones&gt;</code> element, posed by the C library and drawn in the browser.</p>
+<div id="meter"></div>
+
+<h2>Play once, then stop</h2>
+<p>These do not loop. When the last one ends, the frame loop stops. Three seconds later the WebGL context and textures are released, and only the final pictures remain. Pause the loops in the next section to see the whole page go idle.</p>
+<div class="controls"><button id="replay">Play all again</button></div>
+<div class="row" id="once"></div>
+
+<h2>Four ways to draw</h2>
+<p>The same animation, looping. Look for seams in Canvas 2D.</p>
+<div class="controls"><button id="loops">Play the loops</button></div>
+<div class="row" id="ways"></div>
+
+<h2>How many?</h2>
+<p>Only the ones on screen are drawn, so the total should not matter. Scroll to see more start.</p>
+<div class="controls">
+  <button data-add="20">Add 20</button><button data-add="200">Add 200</button><button data-add="2000">Add 2000</button><button id="clear">Remove all</button>
+  <label>Draw with <select id="renderer"><option value="shared">shared sheet</option><option value="single">shared, one by one</option><option value="own">own context (at most 24)</option><option value="2d">Canvas 2D</option></select></label>
+  <label><input type="checkbox" id="looping"> loop</label>
+</div>
+<div id="field"></div>
+
+<script type="module">
+import {stats, events, count} from './with-bones.js';
+const $ = id => document.getElementById(id);
+const samples = {
+  bonecurl: ['0.03 0.56 0.53 0.55', 'A skeleton flexing its arm'],
+  sunbinder: ['-0.05 0.5 1.2 0.61', 'A magician throwing a ball of fire'],
+  thegrind: ['0 0.47 1 0.24', 'A dwarf writing at a workbench'],
+};
+function sprite(name, options = {}) {
+  const e = document.createElement('with-bones');
+  const [viewbox, alt] = samples[name];
+  for (const [key, value] of Object.entries({src: name + '.json', animation: 'idle', viewbox, alt, ...options})) e.setAttribute(key, value);
+  return e;
+}
+function figure(parent, e, text) {
+  const f = document.createElement('figure'), caption = document.createElement('figcaption');
+  caption.textContent = text;
+  f.append(e, caption);
+  parent.append(f);
+  return caption;
+}
+
+const once = Object.keys(samples).map(name => {
+  const e = sprite(name, {loop: 'false'});
+  const caption = figure($('once'), e, 'Playing');
+  e.addEventListener('finish', () => caption.textContent = `Finished after ${e.draws} draws`);
+  return {e, caption};
+});
+$('replay').onclick = () => { for (const {e, caption} of once) { e.draws = 0; e.play(); caption.textContent = 'Playing'; } };
+
+const ways = [['shared', 'Shared WebGL, all in one sheet'], ['single', 'Shared WebGL, copied one by one'],
+              ['own', 'Its own WebGL context'], ['2d', 'Canvas 2D']].map(([renderer, text]) => {
+  const e = sprite('bonecurl', {renderer, loop: 'true', paused: ''});
+  figure($('ways'), e, text);
+  return e;
+});
+$('loops').onclick = () => {
+  const start = !ways[0].playing;
+  for (const e of ways) start ? e.play() : e.pause();
+  $('loops').textContent = start ? 'Pause the loops' : 'Play the loops';
+};
+
+for (const button of document.querySelectorAll('[data-add]')) button.onclick = () => {
+  const renderer = $('renderer').value, all = Object.keys(samples);
+  let n = +button.dataset.add;
+  if (renderer === 'own') n = Math.min(n, 24 - $('field').querySelectorAll('[renderer=own]').length);
+  const added = document.createDocumentFragment();
+  for (let i = 0; i < n; i++) added.append(sprite(all[i % 3], {renderer, loop: $('looping').checked}));
+  $('field').append(added);
+};
+$('clear').onclick = () => $('field').replaceChildren();
+
+// Redrawn at most four times a second, and only after something happened, so that it does not keep the page busy.
+let waiting = false;
+function show() {
+  waiting = false;
+  const c = count();
+  $('meter').innerHTML = [
+    ['Frame loop', stats.running ? 'running' : 'stopped'], ['Frames per second', stats.running ? stats.fps.toFixed(0) : '0'],
+    ['Script per frame', stats.running ? stats.ms.toFixed(1) + ' ms' : 'none'], ['Elements', c.total], ['On screen', c.visible], ['Moving', c.playing],
+    ['Total draws', stats.draws], ['WebGL contexts', c.contexts], ['Shared textures', c.textures], ['Canvas memory', (c.canvasBytes / 1e6).toFixed(1) + ' MB'],
+    ['Contexts lost', stats.lost],
+  ].map(([label, value]) => `<div><span>${label}</span><b>${value}</b></div>`).join('');
+}
+events.addEventListener('change', () => { if (!waiting) { waiting = true; setTimeout(show, 250); } });
+show();
+</script>
+</html>
