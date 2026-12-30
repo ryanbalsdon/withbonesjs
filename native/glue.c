@@ -6,7 +6,14 @@
 static wb_mesh_t* mesh;
 
 EMSCRIPTEN_KEEPALIVE wb_sprite_t* bones_new(void) { return wb_sprite_alloc(); }
-EMSCRIPTEN_KEEPALIVE bool bones_load(wb_sprite_t* sprite, const char* text) { return wb_sprite_load(sprite, text) != NULL; }
+// A file can have a scale of its own, but here the page's CSS decides the size.
+EMSCRIPTEN_KEEPALIVE bool bones_load(wb_sprite_t* sprite, const char* text)
+{
+  if (wb_sprite_load(sprite, text) == NULL) return false;
+  wb_sprite_set_scale(sprite, 1);
+  return true;
+}
+
 EMSCRIPTEN_KEEPALIVE const char* bones_error(wb_sprite_t* sprite) { return wb_sprite_get_load_error(sprite); }
 EMSCRIPTEN_KEEPALIVE const char* bones_image(wb_sprite_t* sprite) { return wb_sprite_get_image_file(sprite); }
 EMSCRIPTEN_KEEPALIVE float bones_length(wb_sprite_t* sprite, const char* name) { return wb_sprite_get_animation_length(sprite, name); }

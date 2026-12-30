@@ -27,6 +27,11 @@ export function parseViewbox(text: string | null, image: Size): View | null {
   const [x, y, width, height] = numbers;
   if (numbers.length !== 4 || !numbers.every(Number.isFinite)) return null;
   if (x === undefined || y === undefined || !width || !height || width < 0 || height < 0) return null;
+  return viewOf(x, y, { width, height }, image);
+}
+
+/** Takes pixels of the image, from the top left. */
+export function viewOf(x: number, y: number, { width, height }: Size, image: Size): View {
   const scale = 1 / image.width;
   return {
     x: x * scale,

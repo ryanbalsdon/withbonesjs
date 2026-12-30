@@ -4,7 +4,7 @@ import '../src/index.ts';
 
 const samples = [
   { src: 'bonecurl.json', alt: 'A skeleton flexing its arm' },
-  { src: 'sunbinder.json', alt: 'A magician throwing a ball of fire', viewbox: '-96 -211 2304 1171' },
+  { src: 'sunbinder.json', alt: 'A magician throwing a ball of fire' },
   { src: 'thegrind.json', alt: 'A dwarf writing at a workbench' },
 ];
 

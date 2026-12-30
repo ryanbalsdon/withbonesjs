@@ -23,6 +23,25 @@ test('has the size of its picture, and keeps its shape in CSS', async ({ page })
   await expect.poll(() => colours(page)).toEqual({ left: GREEN, right: GREEN });
 });
 
+test("shows the file's frame, whatever its scale, unless there is a viewbox", async ({ page }) => {
+  await open(page, flag('', '').replace('flag.json', 'framed.json'));
+  // The frame is 32 by 64. The red half of the flag fills its top half, and nothing is below.
+  await expect.poll(() => element(page, size)).toEqual([32, 64]);
+  await expect.poll(() => colours(page)).not.toBeNull();
+  const rows = await element(page, (e) => {
+    const canvas = e.shadowRoot?.querySelector('canvas') as HTMLCanvasElement;
+    const context = canvas.getContext('2d') as CanvasRenderingContext2D;
+    const at = (y: number) => [...context.getImageData(canvas.width / 2, canvas.height * y, 1, 1).data];
+    return [at(0.25), at(0.75)];
+  });
+  expect(rows).toEqual([RED, [0, 0, 0, 0]]);
+  await element(page, (e) => {
+    e.viewbox = '0 0 64 32';
+  });
+  expect(await element(page, size)).toEqual([64, 32]);
+  await expect.poll(() => colours(page)).toEqual({ left: RED, right: GREEN });
+});
+
 test('tells when it is loaded, and what is in the file', async ({ page }) => {
   await open(page, '');
   const animations = await page.evaluate(async () => {

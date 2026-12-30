@@ -199,7 +199,7 @@ export class WithBonesElement extends Base {
 
   // ---- The rest of the attributes ----
 
-  /** The part to show, as `"x y width height"` in pixels of the sprite's image. Empty shows all of it. */
+  /** The part to show, as `"x y width height"` in pixels of the sprite's image. Empty shows the file's frame. */
   get viewbox(): string {
     return this.getAttribute('viewbox') ?? '';
   }
@@ -448,7 +448,7 @@ export class WithBonesElement extends Base {
   #layOut(): void {
     const asset = this.#asset;
     if (!asset) return;
-    this.#view = parseViewbox(this.getAttribute('viewbox'), asset.imageSize) ?? asset.wholeView;
+    this.#view = parseViewbox(this.getAttribute('viewbox'), asset.imageSize) ?? asset.defaultView;
     const root = this.shadowRoot as ShadowRoot;
     root.adoptedStyleSheets = [baseStyle(), ratioStyle(this.#view.width, this.#view.height)];
     this.#sizer.style.width = `${Math.round(this.#view.width * asset.imageSize.width)}px`;

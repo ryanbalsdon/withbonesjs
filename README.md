@@ -56,11 +56,12 @@ They can all be changed at any time.
 | `poster`    | An image to show until the sprite is ready, and if it cannot be loaded.                                        |
 | `viewbox`   | The part to show, as `"x y width height"` in pixels of the sprite's image, from the top left.                  |
 
-Without a `viewbox`, it shows everything that any of the sprite's animations reach.
+Without a `viewbox`, it shows the `frame` that is stored in the file, which you can set in the With Bones editor.
+Without that either, it shows everything that any of the sprite's animations reach.
 
 ## Size
 
-The element has the size of its picture, and CSS can change it. Setting only `width` or `height` keeps the shape. The
+The element has the size of its frame in pixels, and CSS can change it. Setting only `width` or `height` keeps the shape. The
 size is not known until the file is loaded, so set it in CSS to keep the page from moving:
 
 ```css

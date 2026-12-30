@@ -1,6 +1,6 @@
 // Files. Each one is loaded once, and every element that shows it shares the result.
 
-import { Bounds, type Size, type View } from './view.ts';
+import { Bounds, type Size, type View, viewOf } from './view.ts';
 import { loadBones, type Mesh, type Sprite } from './wasm.ts';
 
 export interface Animation {
@@ -11,7 +11,7 @@ export interface Animation {
 }
 
 interface SpriteFile {
-  image?: { size?: [number, number] };
+  image?: { size?: [number, number]; frame?: [number, number] };
   animations?: { name: string; looping?: boolean }[];
 }
 
@@ -53,6 +53,8 @@ export class Asset {
   readonly imageSize: Size;
   readonly animations: ReadonlyMap<string, Animation>;
   readonly #sprite: Sprite;
+  /** The area that the artist meant to be seen. */
+  readonly #frame: View | null;
   // The compressed file is kept, and only decoded while something needs it.
   readonly #file: Blob;
   #bitmap: ImageBitmap | null = null;
@@ -64,6 +66,8 @@ export class Asset {
     this.#file = image;
     const [width = 1, height = 1] = file.image?.size ?? [];
     this.imageSize = { width, height };
+    const frame = file.image?.frame;
+    this.#frame = frame ? viewOf(0, 0, { width: frame[0], height: frame[1] }, this.imageSize) : null;
     this.animations = new Map(
       (file.animations ?? []).map(({ name, looping = false }) => [
         name,
@@ -76,22 +80,21 @@ export class Asset {
     return this.#sprite.pose(animation, time);
   }
 
-  /** The rectangle around the layout and every animation, so that changing the animation keeps the size. */
-  get wholeView(): View {
-    if (!this.#view) {
-      const bounds = new Bounds();
-      bounds.add(this.pose(null, 0));
-      for (const { name, length } of this.animations.values())
-        for (let i = 0; i < POSES_TO_MEASURE; i++)
-          bounds.add(this.pose(name, (i / POSES_TO_MEASURE) * length));
-      this.#view = bounds.view ?? {
-        x: 0,
-        y: 0,
-        width: 1,
-        height: this.imageSize.height / this.imageSize.width,
-      };
-    }
+  /**
+   * What to show unless an element chooses: the file's frame. Without one, it is the rectangle around the
+   * layout and every animation, so that changing the animation keeps the size.
+   */
+  get defaultView(): View {
+    this.#view ??= this.#frame ?? this.#measure();
     return this.#view;
+  }
+
+  #measure(): View {
+    const bounds = new Bounds();
+    bounds.add(this.pose(null, 0));
+    for (const { name, length } of this.animations.values())
+      for (let i = 0; i < POSES_TO_MEASURE; i++) bounds.add(this.pose(name, (i / POSES_TO_MEASURE) * length));
+    return bounds.view ?? viewOf(0, 0, this.imageSize, this.imageSize);
   }
 
   /** The decoded image, or null if `decode` has to be called first. */

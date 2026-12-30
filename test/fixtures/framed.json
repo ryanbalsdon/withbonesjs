@@ -1,0 +1,109 @@
+{
+  "image": {
+    "file": "flag.png",
+    "size": [
+      64,
+      32
+    ],
+    "frame": [
+      32,
+      64
+    ]
+  },
+  "layers": [
+    {
+      "name": "Red",
+      "cut": [
+        0,
+        0,
+        32,
+        32
+      ],
+      "shape": [
+        0,
+        0,
+        32,
+        32
+      ],
+      "pivot": [
+        16,
+        16
+      ]
+    },
+    {
+      "name": "Green",
+      "cut": [
+        32,
+        0,
+        64,
+        32
+      ],
+      "shape": [
+        32,
+        0,
+        64,
+        32
+      ],
+      "pivot": [
+        48,
+        16
+      ]
+    }
+  ],
+  "animations": [
+    {
+      "name": "lose green",
+      "length": 0.3,
+      "layers": {
+        "Green": [
+          {
+            "time": 0,
+            "alpha": 1
+          },
+          {
+            "time": 0.3,
+            "alpha": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "lose red",
+      "length": 0.3,
+      "layers": {
+        "Red": [
+          {
+            "time": 0,
+            "alpha": 1
+          },
+          {
+            "time": 0.3,
+            "alpha": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "blink",
+      "length": 0.4,
+      "looping": true,
+      "layers": {
+        "Red": [
+          {
+            "time": 0,
+            "alpha": 1
+          },
+          {
+            "time": 0.2,
+            "alpha": 0.5
+          },
+          {
+            "time": 0.4,
+            "alpha": 1
+          }
+        ]
+      }
+    }
+  ],
+  "scale": 3
+}
