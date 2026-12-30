@@ -11,13 +11,13 @@
 </head>
 <body>
 <header class="wrap">
-  <div>
+  <div class="title">
     <h1>Drawings that move, wherever an image fits</h1>
-    <p class="lead"><code>&lt;with-bones&gt;</code> plays <a href="https://github.com/ryanbalsdon/withbones">With Bones</a> sprites on a web page. This is all it takes to show the skeleton:</p>
-    <pre data-markup="#hero"></pre>
-    <p id="still" class="note" hidden>Your system asks for less motion, so loops stay still here and other animations go straight to their last picture.</p>
+    <with-bones id="hero" src="bonecurl.json" animation="idle" alt="A skeleton curls its arm"></with-bones>
   </div>
-  <with-bones id="hero" src="bonecurl.json" animation="idle" alt="A skeleton curls its arm"></with-bones>
+  <p class="lead"><code>&lt;with-bones&gt;</code> plays <a href="https://github.com/ryanbalsdon/withbones">With Bones</a> sprites on a web page. This is all it takes to show the skeleton:</p>
+  <pre data-markup="#hero"></pre>
+  <p id="still" class="note" hidden>Your system asks for less motion, so loops stay still here and other animations go straight to their last picture.</p>
 </header>
 
 <main class="wrap">

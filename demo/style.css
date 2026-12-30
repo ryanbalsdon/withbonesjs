@@ -20,6 +20,7 @@
   --quiet: #a5b1cc;
   --sun: #f7a928;
   --spark: #6fd6c0;
+  --title: clamp(34px, 5.6vw, 60px);
 }
 
 * {
@@ -53,8 +54,7 @@ h2 {
 }
 
 h1 {
-  font-size: clamp(34px, 6vw, 60px);
-  max-width: 16ch;
+  font-size: var(--title);
   margin: 24px 0 16px;
 }
 
@@ -158,20 +158,17 @@ input {
 
 /* ---- The top ---- */
 
-header {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 40px;
+.title {
+  display: flex;
+  gap: clamp(12px, 3vw, 28px);
   align-items: center;
-  padding-top: 40px;
+  padding-top: 24px;
 }
 
-header > * {
-  min-width: 0;
-}
-
+/* As high as two lines of the title. */
 #hero {
-  width: 100%;
+  flex: none;
+  width: calc(var(--title) * 2.2);
   aspect-ratio: 1;
 }
 
@@ -338,21 +335,14 @@ figcaption {
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 760px) {
-  header {
-    grid-template-columns: 1fr;
-    gap: 20px;
-    padding-top: 20px;
-  }
-
-  #hero {
-    order: -1;
-    width: min(100%, 320px);
-    justify-self: center;
-  }
-}
-
 @media (max-width: 600px) {
+  .title {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    margin-bottom: 16px;
+  }
+
   section {
     margin-top: 64px;
   }
