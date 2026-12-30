@@ -92,9 +92,9 @@
   <section>
     <h2>Drag through time</h2>
     <p>Set <code>currentTime</code> to go anywhere in an animation. Between keyframes the bones are posed for that exact moment, so there are no in-between frames to run out of.</p>
-    <with-bones id="desk" src="thegrind.json" animation="idle" paused alt="A dwarf writes at a crowded workbench, and one of his drawings grows wings and flies away"></with-bones>
+    <with-bones id="desk" src="thegrind.json" animation="idle" alt="A dwarf writes at a crowded workbench, and one of his drawings grows wings and flies away"></with-bones>
     <div class="scrub">
-      <button id="toggle" type="button">Play</button>
+      <button id="toggle" type="button">Pause</button>
       <button id="approve" type="button">Approve</button>
       <input id="time" type="range" min="0" max="6" step="0.001" value="0" aria-label="Time in seconds">
       <output id="clock" for="time">0.00 s</output>

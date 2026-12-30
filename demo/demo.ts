@@ -118,3 +118,4 @@ desk.onfinish = () => {
   desk.setAnimation('idle');
   follow();
 };
+follow();
