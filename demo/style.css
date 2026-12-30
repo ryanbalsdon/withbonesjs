@@ -76,10 +76,6 @@ section {
   margin-top: 88px;
 }
 
-main {
-  padding-bottom: 96px;
-}
-
 .lead {
   font-size: 19px;
 }
@@ -313,6 +309,7 @@ figcaption {
 /* ---- The bottom ---- */
 
 footer {
+  margin-top: 96px;
   padding: 48px 0 56px;
   background: var(--deep);
   border-top: 1px solid var(--line);
