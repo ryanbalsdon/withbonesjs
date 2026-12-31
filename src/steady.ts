@@ -1,38 +1,59 @@
-// Chooses how large the WebGL canvas is, with `fit`.
+// Packs each frame's pictures into a sheet, with `pack`, and keeps the sheet's size steady.
 //
-// Making it again is slow. When elements have different frame rates, each frame needs another size, so it grows
-// at once but only shrinks when it has been too large for a while.
+// A smaller sheet is faster, but changing its size is slow, and so is looking for the best one. So it grows when
+// something does not fit, and only looks for a smaller size once in a while. In between, it fills the same rows.
 
+import { areaOf, packRows, type Sheet, smallestSheet } from './sheet.ts';
 import type { Size } from './view.ts';
 
-const STEP = 256;
 /** In milliseconds. */
 const A_WHILE = 1000;
 
-export class SteadySize {
+export class SteadySheet {
+  readonly #limit: number;
   #size: Size = { width: 0, height: 0 };
-  /** The most that was needed since then. */
-  #needed: Size = { width: 0, height: 0 };
+  /** The sizes of the items that needed the most room since then. */
+  #most: readonly Size[] = [];
   #since = Number.NEGATIVE_INFINITY;
 
-  /** Returns a size with room for this one. The time is in milliseconds. */
-  fit({ width, height }: Size, now: number): Size {
-    const size = { width: roundUp(width), height: roundUp(height) };
-    this.#needed = larger(this.#needed, size);
-    this.#size = larger(this.#size, size);
+  constructor(limit: number) {
+    this.#limit = limit;
+  }
+
+  /** Takes a list from `splitIntoSheets`. The sheet can be larger than it needs. The time is in milliseconds. */
+  pack<T extends Size>(items: readonly T[], now: number): Sheet<T> {
+    if (totalArea(items) > totalArea(this.#most)) this.#most = items.map(sizeOf);
     if (now - this.#since >= A_WHILE) {
-      this.#size = this.#needed;
-      this.#needed = size;
+      this.#size = smallestSheet(this.#most, this.#limit);
+      this.#most = items.map(sizeOf);
       this.#since = now;
     }
-    return this.#size;
+    const sheet = packRows(items, this.#size.width);
+    if (hasRoomFor(this.#size, sheet)) return { ...sheet, ...this.#size };
+    this.#grow(smallestSheet(items, this.#limit));
+    return { ...packRows(items, this.#size.width), ...this.#size };
+  }
+
+  /** One that is not larger but has another shape needs room for both, or they would keep taking turns. */
+  #grow(size: Size): void {
+    const { width, height } = this.#size;
+    const isLarger = areaOf(size) > areaOf(this.#size);
+    this.#size = isLarger
+      ? size
+      : { width: Math.max(width, size.width), height: Math.max(height, size.height) };
   }
 }
 
-function roundUp(length: number): number {
-  return Math.ceil(length / STEP) * STEP;
+function sizeOf({ width, height }: Size): Size {
+  return { width, height };
 }
 
-function larger(a: Size, b: Size): Size {
-  return { width: Math.max(a.width, b.width), height: Math.max(a.height, b.height) };
+function hasRoomFor(size: Size, { width, height }: Size): boolean {
+  return width <= size.width && height <= size.height;
+}
+
+function totalArea(items: readonly Size[]): number {
+  let area = 0;
+  for (const item of items) area += areaOf(item);
+  return area;
 }

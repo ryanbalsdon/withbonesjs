@@ -6,8 +6,8 @@
 import type { SpriteImage } from './image.ts';
 import { MESH_SIZES, type MeshArray } from './mesh.ts';
 import type { Picture } from './picture.ts';
-import { packSheets, type Sheet } from './sheet.ts';
-import { SteadySize } from './steady.ts';
+import { type Sheet, splitIntoSheets } from './sheet.ts';
+import { SteadySheet } from './steady.ts';
 
 const LARGEST_SHEET = 2048;
 
@@ -17,7 +17,7 @@ export class WebGLPainter {
   readonly #view: WebGLUniformLocation | null;
   readonly #buffers: Record<MeshArray, WebGLBuffer>;
   readonly #textures = new Map<SpriteImage, WebGLTexture>();
-  readonly #size = new SteadySize();
+  readonly #steady = new SteadySheet(LARGEST_SHEET);
 
   /** Returns null if there is no WebGL 2 to be had. */
   static create(onLost: () => void): WebGLPainter | null {
@@ -49,14 +49,15 @@ export class WebGLPainter {
 
   /** Returns the pictures it could not draw because the context was lost. */
   draw(pictures: readonly Picture[]): Picture[] {
-    const sheets = packSheets(pictures, LARGEST_SHEET);
-    while (sheets[0]) {
-      this.#drawSheet(sheets[0]);
+    const left = splitIntoSheets(pictures, LARGEST_SHEET);
+    while (left[0]) {
+      const sheet = this.#steady.pack(left[0], performance.now());
+      this.#drawSheet(sheet);
       if (this.#gl.isContextLost()) break;
-      this.#copyToElements(sheets[0]);
-      sheets.shift();
+      this.#copyToElements(sheet);
+      left.shift();
     }
-    return sheets.flatMap(({ places }) => places.map(({ item }) => item));
+    return left.flat();
   }
 
   /** Drops an image's texture until it is drawn again. */
@@ -104,8 +105,7 @@ export class WebGLPainter {
     bitmap.close();
   }
 
-  #resizeCanvas(sheet: Sheet<Picture>): void {
-    const { width, height } = this.#size.fit(sheet, performance.now());
+  #resizeCanvas({ width, height }: Sheet<Picture>): void {
     if (this.#canvas.width !== width) this.#canvas.width = width;
     if (this.#canvas.height !== height) this.#canvas.height = height;
   }
