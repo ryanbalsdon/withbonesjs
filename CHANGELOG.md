@@ -4,3 +4,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com), and versi
 [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
+
+## [0.1.0] - 2026-12-30
+
+The first release.
+
+### Added
+
+- The `<with-bones>` element, which shows [With Bones](https://github.com/ryanbalsdon/withbones) animations like images.
+- Attributes to choose the animation, looping, skin, poster and visible part, all of which can be changed at any time.
+- Methods, properties and events to play, pause, seek, switch animations, and know when one ends.
+- One shared WebGL context and frame loop for every element, with Canvas 2D when WebGL is not available.
+- `withbones/element`, to register the element under another name.
+
+[Unreleased]: https://github.com/ryanbalsdon/withbonesjs/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/ryanbalsdon/withbonesjs/releases/tag/v0.1.0
