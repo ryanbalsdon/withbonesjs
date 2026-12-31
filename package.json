@@ -1,6 +1,6 @@
 {
   "name": "withbonesjs",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A <with-bones> element that shows skeletal 2D animations like images. Any number of them, and none cost anything once they stop.",
   "keywords": [
     "animation",
