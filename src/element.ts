@@ -217,7 +217,8 @@ export class WithBonesElement extends BaseElement {
 
   /**
    * How often to draw it while it plays, at most, in frames each second. Infinity, the default, is as often as
-   * the screen can. The animation keeps its speed. Elements with the same limit are drawn together.
+   * the screen can. The animation keeps its speed. Elements with the same limit are drawn
+   * together, unless others need every frame anyway.
    */
   get maxFps(): number {
     return this.#positiveNumberIn('max-fps') ?? Number.POSITIVE_INFINITY;
@@ -485,6 +486,9 @@ export class WithBonesElement extends BaseElement {
       },
       get maxFps() {
         return element.maxFps;
+      },
+      get pixels() {
+        return element.#display.pixels;
       },
       beforeFrame: (time) => this.#playback.endIfDue(time),
       pictureAt: (time) => this.#pictureAt(time),

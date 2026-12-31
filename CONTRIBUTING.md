@@ -27,7 +27,7 @@ npm run check                    # everything that CI does
   page, and `src/surroundings.ts` tells it about the screen.
 - `src/playback.ts` plays its animation. `src/clock.ts` says where that is, and `src/now.ts` what time it is.
 - `src/stage.ts` is the one frame loop, and `src/keeper.ts` keeps the images on screen ready for it. `src/pace.ts` says
-  which frames an element with `max-fps` is drawn in.
+  which frames elements with `max-fps` are drawn in.
 - `src/renderer.ts` chooses between `src/webgl.ts` and `src/canvas2d.ts`. `src/sheet.ts` packs the pictures for WebGL,
   and `src/steady.ts` keeps the size of its canvas steady.
 - `src/file.ts` is a sprite's JSON file, and `src/image.ts` an image to draw it with. `src/fetch.ts` shares them between

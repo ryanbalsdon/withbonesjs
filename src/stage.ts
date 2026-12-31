@@ -18,6 +18,8 @@ export interface Actor {
   readonly isMoving: boolean;
   /** How often to draw it while it moves. Infinity is every frame. */
   readonly maxFps: number;
+  /** How many the last picture had. */
+  readonly pixels: number;
   beforeFrame(time: number): void;
   /** Null if it has no size. */
   pictureAt(time: number): Picture | null;
@@ -28,7 +30,7 @@ export interface Actor {
 
 export class Stage {
   readonly #renderer = new Renderer();
-  readonly #pace = new Pace();
+  readonly #pace = new Pace<Actor>();
   readonly #actors = new Set<Actor>();
   readonly #keeper = new ImageKeeper({
     decoded: () => this.wake(),
@@ -74,7 +76,9 @@ export class Stage {
 
   #drawFrame(time: number): void {
     const active = [...this.#actors].filter((actor) => needsDrawing(actor) && this.#hasImage(actor));
-    const actors = active.filter(({ isStale, maxFps }) => this.#pace.isDue(maxFps, time) || isStale);
+    const moving = active.filter(({ isMoving, pixels }) => isMoving && pixels > 0);
+    const due = this.#pace.choose(moving, time);
+    const actors = active.filter((actor) => actor.isStale || due.has(actor));
     for (const actor of actors) actor.beforeFrame(time);
     const pictures = actors.map((actor) => actor.pictureAt(time)).filter((picture) => picture !== null);
     this.#renderer.draw(pictures);

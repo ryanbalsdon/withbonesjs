@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com), and versi
 
 - A sprite is not drawn with more pixels than its image has. The browser stretches it instead.
 - Pictures are packed closer together for WebGL, so that less is drawn and copied.
+- Elements with `max-fps` take turns if others are drawn in every frame, so that no frame has to draw them all.
 
 ## [0.1.0] - 2026-12-30
 

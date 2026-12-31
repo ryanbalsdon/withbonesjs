@@ -64,6 +64,10 @@ export class Display {
     return this.#canvas.getContext('2d');
   }
 
+  get pixels(): number {
+    return this.#canvas.width * this.#canvas.height;
+  }
+
   /** Gives back the canvas's memory. */
   empty(): void {
     this.#canvas.width = 0;
