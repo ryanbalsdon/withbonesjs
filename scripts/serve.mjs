@@ -12,6 +12,7 @@ const types = {
   '.map': 'application/json',
   '.png': 'image/png',
   '.ttf': 'font/ttf',
+  '.txt': 'text/plain; charset=utf-8',
   '.wasm': 'application/wasm',
 };
 

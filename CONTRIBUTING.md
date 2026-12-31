@@ -2,7 +2,7 @@
 
 ## Set up
 
-You need Node 24 or later, Git LFS for the demo's images, and [Emscripten](https://emscripten.org) (tested with 7.0.5).
+You need Node 24 or later and [Emscripten](https://emscripten.org) (tested with 7.0.5).
 Set `EMCC` if `emcc` is not on your path.
 
 ```sh
@@ -15,6 +15,7 @@ npm run check                    # everything that CI does
 | Command                | What it does                                             |
 | ---------------------- | -------------------------------------------------------- |
 | `npm run build`        | Builds the package into `dist`.                          |
+| `npm run build:demo`   | Builds the static site for Pages in `build/demo`.        |
 | `npm run demo`         | Serves the demo. `HOST=0.0.0.0` shows it to the network. |
 | `npm run format`       | Formats and lints, and fixes what it can.                |
 | `npm run test:unit`    | Tests the parts that need no browser.                    |
@@ -34,6 +35,11 @@ npm run check                    # everything that CI does
 
 The code follows the [style guide of With Bones](https://github.com/ryanbalsdon/withbones/blob/main/STYLE.md): open
 every file wide, then move in.
+
+## Demo
+
+The **Demo** workflow publishes `build/demo` to GitHub Pages on pushes to `main`. You can also run it from the
+Actions tab. For a new repository, choose **GitHub Actions** as the source under **Settings → Pages**.
 
 ## Release
 

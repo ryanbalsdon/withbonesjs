@@ -1,0 +1,65 @@
+# Build the demo and publish it to GitHub Pages.
+name: Demo
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+# Finish a deploy that has started, then go straight to the newest push.
+concurrency:
+  group: pages
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: emscripten-core/setup-emsdk@v16
+        with:
+          version: 7.0.5
+          actions-cache-folder: emsdk-cache
+
+      - run: npm ci
+      - run: npm run build:demo
+
+      - name: Check the sample pictures
+        run: |
+          for image in build/demo/*.png; do
+            if [ "$(file --brief --mime-type "$image")" != image/png ]; then
+              echo "::error::$image is not a PNG."
+              exit 1
+            fi
+          done
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/demo
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

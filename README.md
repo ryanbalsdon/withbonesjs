@@ -3,6 +3,8 @@
 A `<with-bones>` element that shows skeletal 2D animations like images. It plays sprites made with
 [With Bones](https://github.com/ryanbalsdon/withbones).
 
+**[Try the demo in your browser](https://ryanbalsdon.github.io/withbonesjs/)** to edit a tag, swap skins and play animations.
+
 ```html
 <with-bones src="skeleton.json" animation="wave" alt="A skeleton waving"></with-bones>
 ```

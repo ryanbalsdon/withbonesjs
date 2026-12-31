@@ -43,6 +43,7 @@
   "scripts": {
     "setup": "git submodule update --init vendor/withbones && git -C vendor/withbones submodule update --init vendor/yyjson",
     "build": "node scripts/build-wasm.mjs && node scripts/build.mjs && tsc -p tsconfig.build.json",
+    "build:demo": "node scripts/build-wasm.mjs && node scripts/demo.mjs --build-only",
     "demo": "npm run build && node scripts/demo.mjs",
     "format": "biome check --write",
     "lint": "biome check",
