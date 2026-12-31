@@ -38,8 +38,11 @@ every file wide, then move in.
 
 ## Demo
 
-The **Demo** workflow publishes `build/demo` to GitHub Pages on pushes to `main`. You can also run it from the
-Actions tab. For a new repository, choose **GitHub Actions** as the source under **Settings → Pages**.
+On each push to `main`, **Demo** runs **CI** first. If the checks pass, it builds the demo from the same commit
+and publishes `build/demo` to GitHub Pages. You can also run **Demo** on `main` from the Actions tab.
+Pull requests run **CI** on their own.
+
+For a new repository, choose **GitHub Actions** as the source under **Settings → Pages**.
 
 ## Release
 

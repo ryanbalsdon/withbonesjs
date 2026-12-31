@@ -10,10 +10,17 @@ permissions: {}
 
 # Finish a deploy that has started, then go straight to the newest push.
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
 
 jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
   build:
+    needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
