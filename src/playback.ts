@@ -5,7 +5,6 @@
 
 import { Clock } from './clock.ts';
 import { asIfAt, now } from './now.ts';
-import { lessMotion } from './surroundings.ts';
 
 /** What the playback needs from its element. */
 export interface PlaybackHost {
@@ -68,19 +67,14 @@ export class Playback {
   }
 
   /** Starts, stops or changes the clock to suit how things are now. */
-  readonly update = (): void => {
+  update(): void {
     const { duration, loop, isConnected } = this.#host;
-    const time = now();
-    const canMove = this.#playing && !this.#ended && isConnected && duration !== null && duration > 0;
-    // For people who prefer less motion, a loop stays still and anything else goes straight to its end.
-    const staysStill = canMove && loop && lessMotion().matches;
-    const skipsToEnd = canMove && !loop && lessMotion().matches;
+    const running = this.#playing && !this.#ended && isConnected && duration !== null && duration > 0;
     const length = duration ?? Number.POSITIVE_INFINITY;
-    this.#clock.update({ running: canMove && !staysStill, length, loop }, time);
-    if (skipsToEnd) this.#clock.seek(length, time);
+    this.#clock.update({ running, length, loop }, now());
     this.#setTimer();
     if (this.#clock.running) this.#host.redraw();
-  };
+  }
 
   /** Call this before a frame is drawn, so that the frame can show the last picture. */
   endIfDue(time: number): void {

@@ -34,13 +34,6 @@ for (const pre of document.querySelectorAll('pre')) {
   if (script) pre.textContent = find(script).textContent.trim();
 }
 
-const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const showStill = () => {
-  find('#still').hidden = !lessMotion.matches;
-};
-lessMotion.addEventListener('change', showStill);
-showStill();
-
 // ---- Change the tag ----
 
 const tag = find<HTMLTextAreaElement>('#tag');

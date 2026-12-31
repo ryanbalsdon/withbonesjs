@@ -204,22 +204,23 @@ test('hundreds share one WebGL context', async ({ page }) => {
   await expect.poll(() => seen(page), { timeout: 6_000 }).toMatchObject({ live: 0 });
 });
 
-test.describe('for people who prefer less motion', () => {
-  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+test('a loop keeps playing when reduced motion is turned on', async ({ page }) => {
+  await open(page, flag('animation="blink"'));
+  await expect.poll(() => colours(page)).not.toBeNull();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const { frames } = await seen(page);
+  await expect.poll(async () => (await seen(page)).frames).toBeGreaterThan(frames + 3);
+});
 
-  test('loops stay still', async ({ page }) => {
-    await open(page, flag('animation="blink"'));
-    await expect.poll(() => colours(page)).toEqual({ left: RED, right: GREEN });
-    const { frames } = await seen(page);
-    await page.waitForTimeout(300);
-    expect((await seen(page)).frames).toBe(frames);
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await expect.poll(async () => (await seen(page)).frames).toBeGreaterThan(frames + 3);
+test('a non-looping animation plays from the start with reduced motion enabled', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, flag('animation="lose green" paused'));
+  await expect.poll(() => colours(page)).toEqual({ left: RED, right: GREEN });
+  const start = await element(page, (e) => {
+    e.play();
+    return e.currentTime;
   });
-
-  test('others go straight to their end, and still finish', async ({ page }) => {
-    await open(page, flag('animation="lose green"'));
-    await expect.poll(() => seen(page)).toMatchObject({ finished: 1 });
-    expect((await colours(page))?.right[3]).toBe(0);
-  });
+  expect(start).toBe(0);
+  await expect.poll(() => seen(page)).toMatchObject({ finished: 1 });
+  expect((await colours(page))?.right[3]).toBe(0);
 });

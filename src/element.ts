@@ -217,7 +217,6 @@ export class WithBonesElement extends BaseElement {
     watch(this, {
       onScreen: (isOnScreen) => this.#setOnScreen(isOnScreen),
       resized: () => this.#redraw(),
-      motionChanged: this.#playback.update,
     });
     this.#playback.update();
   }
