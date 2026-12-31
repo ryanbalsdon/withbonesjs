@@ -4,6 +4,7 @@ A `<with-bones>` element that shows animated images. It plays sprites made with
 [With Bones](https://github.com/ryanbalsdon/withbones).
 
 **[Try the demo in your browser](https://ryanbalsdon.github.io/withbonesjs/)** to edit a tag, swap skins and play animations.
+To make your own sprites, open the [With Bones editor](https://ryanbalsdon.github.io/withbones/).
 
 <p align="center"><img src="bonecurl.webp" width="200" alt="A skeleton flexes its arm while a spark of light flies around and through its ribs"></p>
 
