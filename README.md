@@ -41,16 +41,18 @@ setWasmUrl('/assets/withbones.wasm');
 
 They can all be changed at any time.
 
-| Attribute   | What it does                                                                                                        |
-| ----------- | ------------------------------------------------------------------------------------------------------------------- |
-| `src`       | The sprite's JSON file.                                                                                             |
-| `animation` | The animation to play. Without one, or if it is empty, it shows the layout: the sprite at rest.                     |
-| `loop`      | `loop` or `loop="true"` starts again at the end, and `loop="false"` stops there. Without it, the file decides.      |
-| `paused`    | Waits for `play()`.                                                                                                 |
-| `alt`       | Describes the picture. Leave it empty for decoration, as with an image.                                             |
-| `image`     | An image to use instead of the one that the file names, such as another skin or to include a build system asset ID. |
-| `poster`    | An image to show until the sprite is ready, and if it cannot be loaded.                                             |
-| `viewbox`   | The part to show, as `"x y width height"` in pixels of the sprite's image, from the top left.                       |
+| Attribute       | What it does                                                                                                         |
+| --------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `src`           | The sprite's JSON file.                                                                                              |
+| `animation`     | The animation to play. Without one, or if it is empty, it shows the layout: the sprite at rest.                      |
+| `loop`          | `loop` or `loop="true"` starts again at the end, and `loop="false"` stops there. Without it, the file decides.       |
+| `paused`        | Waits for `play()`.                                                                                                  |
+| `alt`           | Describes the picture. Leave it empty for decoration, as with an image.                                              |
+| `image`         | An image to use instead of the one that the file names, such as another skin or to include a build system asset ID.  |
+| `poster`        | An image to show until the sprite is ready, and if it cannot be loaded.                                              |
+| `max-fps`       | How often to draw it while it plays, such as `30`. Its speed stays the same. Without it, as often as the screen can. |
+| `max-sharpness` | The most pixels to draw for each CSS pixel. It is 2 without this, and never more than the screen or the image has.   |
+| `viewbox`       | The part to show, as `"x y width height"` in pixels of the sprite's image, from the top left.                        |
 
 An `image` needs the same proportions as the one that the file names, with everything in the same place. It can have
 another resolution, so it can also be a smaller copy for small screens. Change it at any time: the animation goes on, and

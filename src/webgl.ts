@@ -7,9 +7,9 @@ import type { SpriteImage } from './image.ts';
 import { MESH_SIZES, type MeshArray } from './mesh.ts';
 import type { Picture } from './picture.ts';
 import { packSheets, type Sheet } from './sheet.ts';
+import { SteadySize } from './steady.ts';
 
 const LARGEST_SHEET = 2048;
-const SHEET_STEP = 256;
 
 export class WebGLPainter {
   readonly #canvas: OffscreenCanvas;
@@ -17,6 +17,7 @@ export class WebGLPainter {
   readonly #view: WebGLUniformLocation | null;
   readonly #buffers: Record<MeshArray, WebGLBuffer>;
   readonly #textures = new Map<SpriteImage, WebGLTexture>();
+  readonly #size = new SteadySize();
 
   /** Returns null if there is no WebGL 2 to be had. */
   static create(onLost: () => void): WebGLPainter | null {
@@ -103,10 +104,8 @@ export class WebGLPainter {
     bitmap.close();
   }
 
-  /** Goes in steps, so that the canvas is not made again for every small difference. */
   #resizeCanvas(sheet: Sheet<Picture>): void {
-    const width = Math.ceil(sheet.width / SHEET_STEP) * SHEET_STEP;
-    const height = Math.ceil(sheet.height / SHEET_STEP) * SHEET_STEP;
+    const { width, height } = this.#size.fit(sheet, performance.now());
     if (this.#canvas.width !== width) this.#canvas.width = width;
     if (this.#canvas.height !== height) this.#canvas.height = height;
   }

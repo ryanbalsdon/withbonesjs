@@ -42,4 +42,23 @@ export class Mesh implements Record<MeshArray, Float32Array<ArrayBuffer>> {
   alpha(vertex: number): number {
     return this.colours[MESH_SIZES.colours * vertex + 3] as number;
   }
+
+  /**
+   * How much smaller the most detailed triangle is than its piece of the image. It is 1 if they are the same
+   * size, and 0 without triangles. The shape is the image's height divided by its width.
+   */
+  detail(shape: number): number {
+    let most = 0;
+    for (let i = 0; i < this.count; i += 3) {
+      const drawn = area(this.x(i), this.y(i), this.x(i + 1), this.y(i + 1), this.x(i + 2), this.y(i + 2));
+      const cut = area(this.u(i), this.v(i), this.u(i + 1), this.v(i + 1), this.u(i + 2), this.v(i + 2));
+      if (drawn > 0) most = Math.max(most, (cut * shape) / drawn);
+    }
+    return Math.sqrt(most);
+  }
+}
+
+/** Of a triangle, twice. */
+function area(x0: number, y0: number, x1: number, y1: number, x2: number, y2: number): number {
+  return Math.abs((x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0));
 }

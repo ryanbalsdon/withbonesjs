@@ -24,6 +24,8 @@ export interface PlayOptions {
   loop?: boolean;
 }
 
+const DEFAULT_SHARPNESS = 2;
+
 /** Shared by every element. */
 const stage = new Stage();
 
@@ -44,6 +46,8 @@ export class WithBonesElement extends BaseElement {
     'alt',
     'poster',
     'paused',
+    'max-fps',
+    'max-sharpness',
   ];
 
   /** Called when an animation that does not loop ends. The same as listening for `finish`. */
@@ -211,6 +215,28 @@ export class WithBonesElement extends BaseElement {
     this.setAttribute('poster', url);
   }
 
+  /**
+   * How often to draw it while it plays, at most, in frames each second. Infinity, the default, is as often as
+   * the screen can. The animation keeps its speed. Elements with the same limit are drawn together.
+   */
+  get maxFps(): number {
+    return this.#positiveNumberIn('max-fps') ?? Number.POSITIVE_INFINITY;
+  }
+  set maxFps(fps: number) {
+    this.setAttribute('max-fps', String(fps));
+  }
+
+  /**
+   * How many pixels to draw for each CSS pixel, at most. It is 2 by default, and never more than the screen or
+   * the image has.
+   */
+  get maxSharpness(): number {
+    return this.#positiveNumberIn('max-sharpness') ?? DEFAULT_SHARPNESS;
+  }
+  set maxSharpness(sharpness: number) {
+    this.setAttribute('max-sharpness', String(sharpness));
+  }
+
   // ---- Called by the browser ----
 
   connectedCallback(): void {
@@ -252,6 +278,10 @@ export class WithBonesElement extends BaseElement {
         break;
       case 'viewbox':
         this.#layOut();
+        break;
+      case 'max-fps':
+      case 'max-sharpness':
+        this.#redraw();
         break;
       case 'alt':
         this.#internals.role = now === '' ? 'presentation' : 'img'; // like an image, empty means decoration
@@ -317,8 +347,8 @@ export class WithBonesElement extends BaseElement {
     const file = this.#file;
     const image = this.#image;
     const view = this.#view;
-    if (!file || !image || !view) return null;
-    const context = this.#display.fitCanvas();
+    if (!file || !image?.bitmap || !view) return null;
+    const context = this.#display.fitCanvas(this.maxSharpness, file.pixelsIn(view, image.bitmap.width));
     if (!context) return null;
     const { width, height } = context.canvas;
     const animation = this.#current?.name ?? null;
@@ -345,6 +375,12 @@ export class WithBonesElement extends BaseElement {
   #urlIn(attribute: string): string {
     const url = this.getAttribute(attribute);
     return url ? new URL(url, this.baseURI).href : '';
+  }
+
+  /** Null if there is no such attribute, or it is something else. */
+  #positiveNumberIn(attribute: string): number | null {
+    const number = Number(this.getAttribute(attribute));
+    return number > 0 ? number : null;
   }
 
   /** Goes back to having nothing loaded. */
@@ -441,11 +477,14 @@ export class WithBonesElement extends BaseElement {
       get image() {
         return element.#image;
       },
-      get needsDrawing() {
-        return element.#isStale || element.#playback.isMoving;
+      get isStale() {
+        return element.#isStale;
       },
       get isMoving() {
         return element.#playback.isMoving;
+      },
+      get maxFps() {
+        return element.maxFps;
       },
       beforeFrame: (time) => this.#playback.endIfDue(time),
       pictureAt: (time) => this.#pictureAt(time),

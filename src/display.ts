@@ -2,8 +2,6 @@
 
 import type { Size } from './view.ts';
 
-const SHARPEST = 2; // canvas pixels for each CSS pixel
-
 export class Display {
   readonly #element: HTMLElement;
   readonly #root: ShadowRoot;
@@ -50,12 +48,16 @@ export class Display {
     this.#sizer.style.width = `${Math.round(width)}px`;
   }
 
-  /** Makes the canvas fit the element. Returns null if that has no size. */
-  fitCanvas(): CanvasRenderingContext2D | null {
-    const sharpness = Math.min(devicePixelRatio, SHARPEST);
-    const width = Math.round(this.#element.clientWidth * sharpness);
-    const height = Math.round(this.#element.clientHeight * sharpness);
-    if (width === 0 || height === 0) return null;
+  /**
+   * Makes the canvas fit the element, with at most this many pixels for each CSS pixel. It does not get larger
+   * than `most`, and the browser stretches it from there. Returns null if the element has no size.
+   */
+  fitCanvas(maxSharpness: number, most: Size): CanvasRenderingContext2D | null {
+    const { clientWidth, clientHeight } = this.#element;
+    if (clientWidth === 0 || clientHeight === 0) return null;
+    const sharpness = Math.min(devicePixelRatio, maxSharpness);
+    const width = Math.max(1, Math.round(Math.min(clientWidth * sharpness, most.width)));
+    const height = Math.max(1, Math.round(Math.min(clientHeight * sharpness, most.height)));
     // Setting them clears the canvas, even to the same size.
     if (this.#canvas.width !== width) this.#canvas.width = width;
     if (this.#canvas.height !== height) this.#canvas.height = height;

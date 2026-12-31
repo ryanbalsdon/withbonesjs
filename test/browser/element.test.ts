@@ -104,3 +104,18 @@ test('is an image with a name to assistive technology', async ({ page, browserNa
   const images = nodes.filter(({ role, ignored }) => role?.value === 'image' && !ignored);
   expect(images.map(({ name }) => name?.value)).toEqual(['A flag']);
 });
+
+test('draws no more pixels than the screen, max-sharpness or the image has', async ({ page }) => {
+  const width = () => element(page, (e) => e.shadowRoot?.querySelector('canvas')?.width);
+  await open(page, flag('', 'width: 640px')); // its image is 64 pixels wide
+  await expect.poll(() => colours(page)).toEqual({ left: RED, right: GREEN });
+  expect(await width()).toBe(64);
+  await element(page, (e) => {
+    e.style.width = '40px';
+  });
+  await expect.poll(width).toBe(40);
+  await element(page, (e) => {
+    e.maxSharpness = 0.5;
+  });
+  await expect.poll(width).toBe(20);
+});

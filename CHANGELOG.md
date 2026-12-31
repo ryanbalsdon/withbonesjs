@@ -5,6 +5,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com), and versi
 
 ## [Unreleased]
 
+### Added
+
+- `max-fps` limits how often an element is drawn while it plays.
+- `max-sharpness` limits how many pixels are drawn for each CSS pixel.
+
+### Changed
+
+- A sprite is not drawn with more pixels than its image has. The browser stretches it instead.
+
 ## [0.1.0] - 2026-12-30
 
 The first release.

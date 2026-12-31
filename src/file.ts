@@ -23,6 +23,7 @@ export class SpriteFile {
   readonly animations: ReadonlyMap<string, AnimationInfo>;
   readonly #sprite: Sprite;
   #defaultView: View | null = null;
+  #detail: number | null = null;
 
   constructor(sprite: Sprite, url: string) {
     this.#sprite = sprite;
@@ -39,6 +40,13 @@ export class SpriteFile {
   get defaultView(): View {
     this.#defaultView ??= this.#frame ?? this.#measure();
     return this.#defaultView;
+  }
+
+  /** How many pixels an image of this width has for this part of the sprite. Drawing more shows nothing new. */
+  pixelsIn(view: View, imageWidth: number): Size {
+    this.#detail ??= this.pose(null, 0).detail(this.imageSize.height / this.imageSize.width) || 1;
+    const pixels = this.#detail * imageWidth;
+    return { width: view.width * pixels, height: view.height * pixels };
   }
 
   /** Null shows the layout. The time is in seconds. */

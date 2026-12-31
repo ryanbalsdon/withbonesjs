@@ -4,6 +4,7 @@
 
 import type { SpriteImage } from './image.ts';
 import { ImageKeeper } from './keeper.ts';
+import { Pace } from './pace.ts';
 import type { Picture } from './picture.ts';
 import { Renderer } from './renderer.ts';
 
@@ -11,10 +12,12 @@ import { Renderer } from './renderer.ts';
 export interface Actor {
   /** Null until it is loaded. */
   readonly image: SpriteImage | null;
-  /** Whether it has to be drawn in the next frame. */
-  readonly needsDrawing: boolean;
-  /** Whether it will have to be drawn in the one after that. */
+  /** Whether its picture is out of date, so that the next frame has to draw it. */
+  readonly isStale: boolean;
+  /** Whether its picture changes with time. */
   readonly isMoving: boolean;
+  /** How often to draw it while it moves. Infinity is every frame. */
+  readonly maxFps: number;
   beforeFrame(time: number): void;
   /** Null if it has no size. */
   pictureAt(time: number): Picture | null;
@@ -25,6 +28,7 @@ export interface Actor {
 
 export class Stage {
   readonly #renderer = new Renderer();
+  readonly #pace = new Pace();
   readonly #actors = new Set<Actor>();
   readonly #keeper = new ImageKeeper({
     decoded: () => this.wake(),
@@ -69,14 +73,15 @@ export class Stage {
   }
 
   #drawFrame(time: number): void {
-    const actors = [...this.#actors].filter((actor) => actor.needsDrawing && this.#hasImage(actor));
+    const active = [...this.#actors].filter((actor) => needsDrawing(actor) && this.#hasImage(actor));
+    const actors = active.filter(({ isStale, maxFps }) => this.#pace.isDue(maxFps, time) || isStale);
     for (const actor of actors) actor.beforeFrame(time);
     const pictures = actors.map((actor) => actor.pictureAt(time)).filter((picture) => picture !== null);
     this.#renderer.draw(pictures);
 
     this.#frame = 0;
     for (const actor of actors) actor.afterFrame();
-    if (actors.some((actor) => this.#actors.has(actor) && actor.isMoving)) this.wake();
+    if (active.some((actor) => this.#actors.has(actor) && actor.isMoving)) this.wake();
     this.#decodeMissingImages();
   }
 
@@ -86,8 +91,8 @@ export class Stage {
 
   /** The loop wakes again when they are ready. */
   #decodeMissingImages(): void {
-    for (const { image, needsDrawing } of this.#actors)
-      if (image && !image.bitmap && needsDrawing) void this.#keeper.decode(image);
+    for (const actor of this.#actors)
+      if (actor.image && !this.#hasImage(actor) && needsDrawing(actor)) void this.#keeper.decode(actor.image);
   }
 
   #fail(image: SpriteImage, error: unknown): void {
@@ -98,4 +103,8 @@ export class Stage {
     this.#renderer.dropImage(image);
     if (this.#keeper.isEmpty) this.#renderer.giveBackContext();
   }
+}
+
+function needsDrawing({ isStale, isMoving }: Actor): boolean {
+  return isStale || isMoving;
 }

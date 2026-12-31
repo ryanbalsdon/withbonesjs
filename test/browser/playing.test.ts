@@ -1,5 +1,6 @@
 // Playing animations: when they are drawn, when they end and what that costs.
 
+import type { Page } from '@playwright/test';
 import type { WithBonesElement } from '../../src/element.ts';
 import { colours, element, expect, flag, GREEN, open, RED, seen, test } from './page.ts';
 
@@ -222,5 +223,34 @@ test('a non-looping animation plays from the start with reduced motion enabled',
   });
   expect(start).toBe(0);
   await expect.poll(() => seen(page)).toMatchObject({ finished: 1 });
+  expect((await colours(page))?.right[3]).toBe(0);
+});
+
+/** How often the first element was drawn in a second. */
+const drawsPerSecond = (page: Page) =>
+  page.evaluate(async () => {
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    let draws = 0;
+    CanvasRenderingContext2D.prototype.drawImage = function (this: unknown, ...args: unknown[]) {
+      draws++;
+      return Reflect.apply(draw, this, args);
+    } as typeof draw;
+    await new Promise((done) => setTimeout(done, 1000));
+    CanvasRenderingContext2D.prototype.drawImage = draw;
+    return draws;
+  });
+
+test('max-fps draws less often, and still ends on time with the last picture', async ({ page }) => {
+  await open(page, flag('animation="blink" max-fps="5"'));
+  await expect.poll(() => colours(page)).not.toBeNull();
+  const draws = await drawsPerSecond(page);
+  expect(draws).toBeGreaterThanOrEqual(3);
+  expect(draws).toBeLessThanOrEqual(7);
+  // One frame every ten seconds, but the end does not wait for it.
+  await element(page, (e) => {
+    e.maxFps = 0.1;
+    e.setAnimation('lose green', { loop: false });
+  });
+  await expect.poll(() => seen(page), { timeout: 2_000 }).toMatchObject({ finished: 1 });
   expect((await colours(page))?.right[3]).toBe(0);
 });
