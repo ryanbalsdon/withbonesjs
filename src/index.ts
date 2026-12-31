@@ -1,4 +1,4 @@
-// Importing this makes <with-bones> work. Import `withbones/element` to choose another name for it.
+// Importing this makes <with-bones> work. Import `withbonesjs/element` to choose another name for it.
 
 import { WithBonesElement } from './element.ts';
 

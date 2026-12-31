@@ -1,4 +1,4 @@
-# withbones
+# withbonesjs
 
 A `<with-bones>` element that shows animated images. It plays sprites made with
 [With Bones](https://github.com/ryanbalsdon/withbones).
@@ -20,19 +20,19 @@ A `<with-bones>` element that shows animated images. It plays sprites made with
 ## Install
 
 ```sh
-npm install withbones
+npm install withbonesjs
 ```
 
 ```js
-import 'withbones';
+import 'withbonesjs';
 ```
 
 The sprite's JSON file names its default image, so serve the two together. An image can also be given as an attribute if your build system needs that.
 
-The package has a WebAssembly file, which bundlers that understand `new URL('./file', import.meta.url)` copy for you. If yours does not, serve `withbones/withbones.wasm` yourself and say where it is:
+Bundlers that understand `new URL('./file', import.meta.url)` copy the WebAssembly file for you. If yours does not, serve `withbonesjs/withbones.wasm` yourself and use `setWasmUrl` to say where it is.
 
 ```js
-import { setWasmUrl } from 'withbones';
+import { setWasmUrl } from 'withbonesjs';
 setWasmUrl('/assets/withbones.wasm');
 ```
 
