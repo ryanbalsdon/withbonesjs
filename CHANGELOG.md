@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com), and versi
 
 ## [Unreleased]
 
+## [0.2.1] - 2027-01-01
+
 ### Changed
 
 - The package now declares Node 26 as its minimum version, up from Node 22, to resolve issues with Github Actions.
@@ -38,6 +40,6 @@ The first release.
 - One shared WebGL context and frame loop for every element, with Canvas 2D when WebGL is not available.
 - `withbonesjs/element`, to register the element under another name.
 
-[Unreleased]: https://github.com/ryanbalsdon/withbonesjs/compare/v0.2.0...HEAD
-[0.2.0]: https://www.npmjs.com/package/withbonesjs/v/0.2.0
+[Unreleased]: https://github.com/ryanbalsdon/withbonesjs/compare/v0.2.1...HEAD
+[0.2.1]: https://www.npmjs.com/package/withbonesjs/v/0.2.1
 [0.1.0]: https://www.npmjs.com/package/withbonesjs/v/0.1.0
