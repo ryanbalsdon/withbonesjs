@@ -71,7 +71,7 @@ test('tells when it is loaded, and what is in the file', async ({ page }) => {
     await new Promise((done) => e.addEventListener('load', done));
     return [e.animations, e.duration];
   });
-  expect(animations).toEqual([['lose green', 'lose red', 'blink'], 0]);
+  expect(animations).toEqual([['lose green', 'lose red', 'still', 'creep', 'blink'], 0]);
 });
 
 test('shows the poster and says what is wrong when a file is broken', async ({ page }) => {

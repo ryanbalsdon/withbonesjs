@@ -4,7 +4,7 @@ import { Bounds } from './bounds.ts';
 import { fetchOk, once } from './fetch.ts';
 import type { Mesh } from './mesh.ts';
 import { type Size, type View, viewOf } from './view.ts';
-import { type AnimationInfo, loadLibrary, loadSprite, type Sprite } from './wasm.ts';
+import { type AnimationInfo, type DrawnMesh, loadLibrary, loadSprite, type Sprite } from './wasm.ts';
 
 const POSES_TO_MEASURE = 32;
 
@@ -52,6 +52,15 @@ export class SpriteFile {
   /** Null shows the layout. The time is in seconds. */
   pose(animation: string | null, time: number): Mesh {
     return this.#sprite.pose(animation, time);
+  }
+
+  newDrawnMesh(): DrawnMesh {
+    return this.#sprite.newDrawnMesh();
+  }
+
+  /** Like `Sprite.poseInto`. */
+  poseInto(...pose: Parameters<Sprite['poseInto']>): boolean {
+    return this.#sprite.poseInto(...pose);
   }
 
   /** The area that the artist meant to be seen, if the file says. */

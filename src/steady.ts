@@ -8,6 +8,8 @@ import type { Size } from './view.ts';
 
 /** In milliseconds. */
 const A_WHILE = 1000;
+/** A smaller sheet has to be this much smaller to be worth the change. */
+const WORTH_IT = 0.5;
 
 export class SteadySheet {
   readonly #limit: number;
@@ -24,7 +26,8 @@ export class SteadySheet {
   pack<T extends Size>(items: readonly T[], now: number): Sheet<T> {
     if (totalArea(items) > totalArea(this.#most)) this.#most = items.map(sizeOf);
     if (now - this.#since >= A_WHILE) {
-      this.#size = smallestSheet(this.#most, this.#limit);
+      const size = smallestSheet(this.#most, this.#limit);
+      if (areaOf(size) < WORTH_IT * areaOf(this.#size)) this.#size = size;
       this.#most = items.map(sizeOf);
       this.#since = now;
     }

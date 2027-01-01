@@ -10,11 +10,12 @@ import { loadFile, type SpriteFile } from './file.ts';
 import { loadImage, type SpriteImage } from './image.ts';
 import { now } from './now.ts';
 import type { Picture } from './picture.ts';
+import { contains, overlap, type Piece, pieceIn, viewOfPiece } from './piece.ts';
 import { Playback } from './playback.ts';
 import { type Actor, Stage } from './stage.ts';
 import { unwatch, watch } from './surroundings.ts';
 import { parseViewbox, type View } from './view.ts';
-import type { AnimationInfo } from './wasm.ts';
+import type { AnimationInfo, DrawnMesh } from './wasm.ts';
 
 export type { WithBonesEventMap } from './base.ts';
 export { setWasmUrl } from './wasm.ts';
@@ -25,6 +26,12 @@ export interface PlayOptions {
 }
 
 const DEFAULT_SHARPNESS = 2;
+/** In pixels of the element's canvas. */
+const TOO_SMALL_TO_SEE = 1 / 8;
+/** How far around the window to draw an element that is larger, so that it can scroll a little. In windows. */
+const DRAWN_AROUND_WINDOW = 0.2;
+/** It is drawn again when less than this is left. */
+const LEAST_AROUND_WINDOW = 0.05;
 
 /** Shared by every element. */
 const stage = new Stage();
@@ -48,6 +55,7 @@ export class WithBonesElement extends BaseElement {
     'paused',
     'max-fps',
     'max-sharpness',
+    'keep-ready',
   ];
 
   /** Called when an animation that does not loop ends. The same as listening for `finish`. */
@@ -65,8 +73,14 @@ export class WithBonesElement extends BaseElement {
   #view: View | null = null;
   /** What `setAnimation` was told about looping, if anything. */
   #loopOption: boolean | undefined;
+  /** What is on the canvas. Only there while the element is on screen. */
+  #drawn: DrawnMesh | null = null;
+  /** The piece of the canvas that is up to date, when that is not all of it. */
+  #upToDate: Piece | null = null;
   #isOnScreen = false;
-  /** Whether the picture on the canvas is out of date. */
+  /** Whether it has its image and canvas: on screen, or always with `keep-ready`. */
+  #isReady = false;
+  /** Whether something has changed since the canvas was drawn, other than the time. */
   #isStale = true;
   /** The image that the stage keeps ready for this element. */
   #keptImage: SpriteImage | null = null;
@@ -238,6 +252,14 @@ export class WithBonesElement extends BaseElement {
     this.setAttribute('max-sharpness', String(sharpness));
   }
 
+  /** Whether it stays ready to be seen while it is off screen. It takes memory, but is only drawn when it changes. */
+  get keepReady(): boolean {
+    return this.hasAttribute('keep-ready');
+  }
+  set keepReady(keepReady: boolean) {
+    this.toggleAttribute('keep-ready', keepReady);
+  }
+
   // ---- Called by the browser ----
 
   connectedCallback(): void {
@@ -245,12 +267,14 @@ export class WithBonesElement extends BaseElement {
       onScreen: (isOnScreen) => this.#setOnScreen(isOnScreen),
       resized: () => this.#redraw(),
     });
+    this.#updateReady();
     this.#playback.update();
   }
 
   disconnectedCallback(): void {
     unwatch(this);
     this.#setOnScreen(false);
+    this.#updateReady();
     this.#playback.update();
   }
 
@@ -284,6 +308,9 @@ export class WithBonesElement extends BaseElement {
       case 'max-sharpness':
         this.#redraw();
         break;
+      case 'keep-ready':
+        this.#updateReady();
+        break;
       case 'alt':
         this.#internals.role = now === '' ? 'presentation' : 'img'; // like an image, empty means decoration
         this.#internals.ariaLabel = now;
@@ -308,7 +335,7 @@ export class WithBonesElement extends BaseElement {
       const imageUrl = this.image || file.imageUrl;
       if (!imageUrl) throw new Error(`${this.src}: it does not name an image`);
       const image = await loadImage(imageUrl);
-      if (this.#isOnScreen && this.#image) await stage.decodeEarly(image);
+      if (this.#isReady && this.#image) await stage.decodeEarly(image);
       if (isOutdated()) return;
       this.#show(file, image);
     } catch (error) {
@@ -342,8 +369,9 @@ export class WithBonesElement extends BaseElement {
     this.#redraw();
   }
 
-  /** The time is in milliseconds, like `performance.now()`. */
+  /** Null if there is nothing to see, or nothing new. The time is in milliseconds, like `performance.now()`. */
   #pictureAt(time: number): Picture | null {
+    const wasStale = this.#needsEverything;
     this.#isStale = false;
     const file = this.#file;
     const image = this.#image;
@@ -354,7 +382,42 @@ export class WithBonesElement extends BaseElement {
     const { width, height } = context.canvas;
     const animation = this.#current?.name ?? null;
     const place = this.#placeToPose(time);
-    return { context, image, view, width, height, pose: () => file.pose(animation, place) };
+    const everything = wasStale || this.#display.isCleared;
+    const distance = (view.width / width) * TOO_SMALL_TO_SEE;
+    const near = this.#pieceToShow(DRAWN_AROUND_WINDOW);
+    const before = everything ? null : this.#upToDate;
+    const upToDate = near && before ? overlap(near, before) : near;
+    this.#upToDate = upToDate;
+    this.#drawn ??= file.newDrawnMesh();
+    const drawn = this.#drawn;
+    if (!file.poseInto(drawn, { animation, time: place, distance, everything })) return null;
+    const changed = pieceIn(drawn.changed, view, { width, height });
+    const piece = changed && upToDate ? overlap(changed, upToDate) : changed;
+    if (!piece?.width || !piece.height) return null;
+    return {
+      ...{ context, image, ...piece },
+      view: viewOfPiece(piece, view, { width, height }),
+      get mesh() {
+        return drawn.mesh;
+      },
+    };
+  }
+
+  /** Null means all of it. What rests is drawn completely, because no frame would draw more when the page scrolls. */
+  #pieceToShow(margin: number): Piece | null {
+    return this.#isMoving ? this.#display.pieceInWindow(margin) : null;
+  }
+
+  /** Off screen, the animation goes on without being drawn. */
+  get #isMoving(): boolean {
+    return this.#isOnScreen && this.#playback.isMoving;
+  }
+
+  get #needsEverything(): boolean {
+    if (this.#isStale) return true;
+    if (!this.#upToDate) return false;
+    const needed = this.#pieceToShow(LEAST_AROUND_WINDOW);
+    return !needed || !contains(this.#upToDate, needed);
   }
 
   /** At its very end, an animation that the file says is looping would be back at its start. */
@@ -396,19 +459,31 @@ export class WithBonesElement extends BaseElement {
   #setOnScreen(isOnScreen: boolean): void {
     if (this.#isOnScreen === isOnScreen) return;
     this.#isOnScreen = isOnScreen;
+    this.#updateReady();
+    if (this.#isReady) stage.wake(); // it moves again
+  }
+
+  /** Gets ready to be seen, or gives back the memory that it takes. */
+  #updateReady(): void {
+    const isReady = this.#isOnScreen || (this.keepReady && this.isConnected);
+    if (this.#isReady === isReady) return;
+    this.#isReady = isReady;
     this.#keepImage();
-    if (isOnScreen) {
+    if (isReady) {
       this.#isStale = true;
       stage.add(this.#actor);
     } else {
       stage.remove(this.#actor);
       this.#display.empty();
+      this.#drawn?.free();
+      this.#drawn = null;
+      this.#upToDate = null;
     }
   }
 
   /** Has the stage keep the image ready for as long as this is on screen, so that a click starts at once. */
   #keepImage(): void {
-    const wanted = this.#isOnScreen ? this.#image : null;
+    const wanted = this.#isReady ? this.#image : null;
     if (wanted === this.#keptImage) return;
     if (wanted) stage.keepImage(wanted);
     if (this.#keptImage) stage.letGoOfImage(this.#keptImage);
@@ -423,7 +498,7 @@ export class WithBonesElement extends BaseElement {
 
   #redraw(): void {
     this.#isStale = true;
-    if (this.#isOnScreen && this.#file) stage.wake();
+    if (this.#isReady && this.#file) stage.wake();
   }
 
   #finish(): void {
@@ -479,10 +554,10 @@ export class WithBonesElement extends BaseElement {
         return element.#image;
       },
       get isStale() {
-        return element.#isStale;
+        return element.#needsEverything;
       },
       get isMoving() {
-        return element.#playback.isMoving;
+        return element.#isMoving;
       },
       get maxFps() {
         return element.maxFps;

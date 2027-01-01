@@ -28,7 +28,7 @@ npm install withbonesjs
 import 'withbonesjs';
 ```
 
-The sprite's JSON file names its default image, so serve the two together. An image can also be given as an attribute if your build system needs that.
+The sprite's JSON file names its default image, so serve the two together. An image can also be given as an attribute if your bundler needs that.
 
 Bundlers that understand `new URL('./file', import.meta.url)` copy the WebAssembly file for you. If yours does not, serve `withbonesjs/withbones.wasm` yourself and use `setWasmUrl` to say where it is.
 
@@ -52,6 +52,7 @@ They can all be changed at any time.
 | `poster`        | An image to show until the sprite is ready, and if it cannot be loaded.                                              |
 | `max-fps`       | How often to draw it while it plays, such as `30`. Its speed stays the same. Without it, as often as the screen can. |
 | `max-sharpness` | The most pixels to draw for each CSS pixel. It is 2 without this, and never more than the screen or the image has.   |
+| `keep-ready`    | Keeps it ready while it is off screen, so that it is never blank when it scrolls in. See [Memory](#memory).          |
 | `viewbox`       | The part to show, as `"x y width height"` in pixels of the sprite's image, from the top left.                        |
 
 An `image` needs the same proportions as the one that the file names, with everything in the same place. It can have
@@ -108,6 +109,20 @@ poses and draws the sprite once, however many times it was set, and only if it i
 An animation that does not loop may be over before someone scrolls to it. To start it when it is seen, add `paused` and
 call `play()` from an
 [`IntersectionObserver`](https://developer.mozilla.org/docs/Web/API/Intersection_Observer_API).
+
+## Memory
+
+An element only has a canvas while it is on screen or close to it, and images are dropped a few seconds after the last
+element that shows them leaves. Getting them back takes a moment, so a sprite can be blank at first when the page scrolls
+fast. Add `keep-ready` to those where that matters:
+
+```html
+<with-bones src="door.json" alt="A door" keep-ready></with-bones>
+```
+
+It is then drawn before it is first seen, and keeps its canvas and image for as long as it is on the page. It still does
+not play off screen. An image takes four bytes for each pixel, so one of 1024 × 1024 takes 4 MB. Phones can close pages
+that use too much, so do not add it to hundreds of sprites with different images.
 
 ## Browsers
 

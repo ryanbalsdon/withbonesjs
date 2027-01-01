@@ -46,17 +46,15 @@
   </section>
 
   <section>
-    <div class="split">
-      <div>
-        <h2>Play it on a click</h2>
-        <p>Click either one. It plays another animation once, and <code>onfinish</code> takes it back to its idle loop.</p>
-      </div>
-      <pre data-script="#click-script"></pre>
+    <div>
+      <h2>Play it on a click</h2>
+      <p>Click either one. It plays another animation once, and <code>onfinish</code> takes it back to its idle loop.</p>
     </div>
     <div class="clickable" id="clickable">
       <button type="button"><with-bones src="bonecurl.json" animation="idle" alt="The skeleton"></with-bones></button>
       <button type="button"><with-bones src="sunbinder.json" animation="idle" alt="The magician and the missile"></with-bones></button>
     </div>
+    <pre data-script="#click-script"></pre>
   </section>
 
   <section>
@@ -99,6 +97,7 @@
       <input id="time" type="range" min="0" max="6" step="0.001" value="0" aria-label="Time in seconds">
       <output id="clock" for="time">0.00 s</output>
     </div>
+    <pre data-script="#time-script"></pre>
   </section>
 </main>
 
@@ -130,6 +129,15 @@ const dino = document.querySelector('#dino');
 
 for (const skin of document.forms.wardrobe.skin)
   skin.onclick = () => { dino.image = skin.value; };
+</script>
+<script type="module" id="time-script">
+const desk = document.querySelector('#desk');
+const slider = document.querySelector('#time');
+
+slider.oninput = () => {
+  desk.pause();
+  desk.currentTime = slider.valueAsNumber;
+};
 </script>
 </body>
 </html>

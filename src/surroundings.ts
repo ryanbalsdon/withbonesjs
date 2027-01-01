@@ -30,7 +30,8 @@ const screenObserver = once(
       (entries) => {
         for (const { target, isIntersecting } of entries) watchers.get(target)?.onScreen(isIntersecting);
       },
-      { rootMargin: NEAR_THE_SCREEN },
+      // The second is for boxes that scroll. Browsers that do not know it have no margin there.
+      { rootMargin: NEAR_THE_SCREEN, scrollMargin: NEAR_THE_SCREEN },
     ),
 );
 

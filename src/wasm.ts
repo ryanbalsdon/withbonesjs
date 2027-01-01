@@ -2,6 +2,7 @@
 // time into triangles.
 
 import { MESH_SIZES, Mesh, type MeshArray } from './mesh.ts';
+import type { Box } from './piece.ts';
 import type { Size } from './view.ts';
 
 export interface AnimationInfo {
@@ -44,13 +45,34 @@ export class Sprite {
     const { c } = this.#library;
     const name = animation === null ? 0 : (this.#names.get(animation) ?? 0);
     const count = c.bones_pose(this.#pointer, name, time);
-    const arrayAt = (pointer: number, array: MeshArray) =>
-      new Float32Array(c.memory.buffer as ArrayBuffer, pointer, count * MESH_SIZES[array]);
-    return new Mesh(count, {
-      positions: arrayAt(c.bones_positions(), 'positions'),
-      uvs: arrayAt(c.bones_uvs(), 'uvs'),
-      colours: arrayAt(c.bones_colours(), 'colours'),
+    return meshAt(c, count, {
+      positions: c.bones_positions(),
+      uvs: c.bones_uvs(),
+      colours: c.bones_colours(),
     });
+  }
+
+  /** For an element that shows this sprite. Free it when it does not any more. */
+  newDrawnMesh(): DrawnMesh {
+    return new DrawnMesh(this.#library);
+  }
+
+  /**
+   * Poses the sprite, and copies what looks different to `drawn`, or everything. Returns whether there is anything
+   * to draw. Nobody sees a corner move by less than the distance.
+   */
+  poseInto(
+    drawn: DrawnMesh,
+    {
+      animation,
+      time,
+      distance,
+      everything,
+    }: { animation: string | null; time: number; distance: number; everything: boolean },
+  ): boolean {
+    const name = animation === null ? 0 : (this.#names.get(animation) ?? 0);
+    this.#library.c.bones_pose(this.#pointer, name, time);
+    return drawn.update(distance, everything);
   }
 
   #readAnimations(): AnimationInfo[] {
@@ -68,6 +90,57 @@ export class Sprite {
     }
     return animations;
   }
+}
+
+/** The triangles that an element was last drawn with. */
+export class DrawnMesh {
+  readonly #library: Library;
+  #pointer: number;
+
+  constructor(library: Library) {
+    this.#library = library;
+    this.#pointer = library.c.bones_drawn_new();
+    if (!this.#pointer) throw new Error('out of memory');
+  }
+
+  /** Call it after posing the sprite. */
+  update(distance: number, everything: boolean): boolean {
+    return this.#library.c.bones_drawn_update(this.#pointer, distance, everything ? 1 : 0) !== 0;
+  }
+
+  /** The area with everything that the last update changed. It can be infinite. */
+  get changed(): Box {
+    const { c } = this.#library;
+    const numbers = new Float32Array(c.memory.buffer as ArrayBuffer, c.bones_drawn_changed(this.#pointer), 4);
+    const [left, bottom, right, top] = numbers as unknown as [number, number, number, number];
+    return { left, bottom, right, top };
+  }
+
+  /** Only good until something else is posed or drawn, because C's memory can move. */
+  get mesh(): Mesh {
+    const { c } = this.#library;
+    const pointers = {
+      positions: c.bones_drawn_positions(this.#pointer),
+      uvs: c.bones_drawn_uvs(this.#pointer),
+      colours: c.bones_drawn_colours(this.#pointer),
+    };
+    return meshAt(c, c.bones_drawn_count(this.#pointer), pointers);
+  }
+
+  free(): void {
+    this.#library.c.bones_drawn_free(this.#pointer);
+    this.#pointer = 0;
+  }
+}
+
+function meshAt({ memory }: Exports, count: number, pointers: Record<MeshArray, number>): Mesh {
+  const arrayAt = (array: MeshArray) =>
+    new Float32Array(memory.buffer as ArrayBuffer, pointers[array], count * MESH_SIZES[array]);
+  return new Mesh(count, {
+    positions: arrayAt('positions'),
+    uvs: arrayAt('uvs'),
+    colours: arrayAt('colours'),
+  });
 }
 
 /** Throws an error that says what is wrong with the text, and where. */
@@ -149,7 +222,7 @@ class Library {
   }
 }
 
-/** The functions in native/glue.c. Sprites, names and arrays are pointers. */
+/** The functions in native/glue.c. Sprites, drawn meshes, names and arrays are pointers. */
 interface Exports {
   memory: WebAssembly.Memory;
   _initialize(): void;
@@ -163,6 +236,14 @@ interface Exports {
   bones_positions(): number;
   bones_uvs(): number;
   bones_colours(): number;
+  bones_drawn_new(): number;
+  bones_drawn_free(drawn: number): void;
+  bones_drawn_update(drawn: number, distance: number, everything: number): number;
+  bones_drawn_changed(drawn: number): number;
+  bones_drawn_count(drawn: number): number;
+  bones_drawn_positions(drawn: number): number;
+  bones_drawn_uvs(drawn: number): number;
+  bones_drawn_colours(drawn: number): number;
   bones_image_file(sprite: number): number;
   bones_image_width(sprite: number): number;
   bones_image_height(sprite: number): number;

@@ -32,7 +32,8 @@ npm run check                    # everything that CI does
   and `src/steady.ts` keeps the size of its canvas steady.
 - `src/file.ts` is a sprite's JSON file, and `src/image.ts` an image to draw it with. `src/fetch.ts` shares them between
   elements.
-- `src/wasm.ts` calls the C library, through `native/glue.c`.
+- `src/wasm.ts` calls the C library, through `native/glue.c`. That also remembers what each element was last drawn
+  with, to find what has changed, and `src/piece.ts` says where that is on the canvas.
 - `vendor/withbones` is the C library, as a submodule.
 
 The code follows the [style guide of With Bones](https://github.com/ryanbalsdon/withbones/blob/main/STYLE.md): open

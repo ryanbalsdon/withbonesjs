@@ -260,7 +260,7 @@ figcaption {
   display: grid;
   grid-template-columns: 1fr 5fr;
   gap: 16px;
-  margin-top: 20px;
+  margin: 20px 0;
 }
 
 .clickable button {
@@ -376,7 +376,7 @@ fieldset input {
   display: flex;
   gap: 16px;
   align-items: center;
-  margin-top: 16px;
+  margin: 16px 0 20px;
 }
 
 #toggle {

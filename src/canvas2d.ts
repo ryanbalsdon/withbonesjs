@@ -3,12 +3,21 @@
 
 import type { Picture } from './picture.ts';
 
-export function drawWithCanvas2D({ context, image, view, width, height, pose }: Picture): void {
-  const { bitmap } = image;
-  context.setTransform(1, 0, 0, 1, 0, 0);
+export function drawWithCanvas2D(picture: Picture): void {
+  const { context, x, y, width, height } = picture;
+  context.setTransform(1, 0, 0, 1, x, y);
   context.clearRect(0, 0, width, height);
+  context.save();
+  context.beginPath();
+  context.rect(0, 0, width, height);
+  context.clip();
+  drawTriangles(picture);
+  context.restore();
+}
+
+function drawTriangles({ context, image, view, width, height, mesh }: Picture): void {
+  const { bitmap } = image;
   if (!bitmap) return;
-  const mesh = pose();
   const x = (vertex: number) => ((mesh.x(vertex) - view.x) / view.width) * width;
   const y = (vertex: number) => height - ((mesh.y(vertex) - view.y) / view.height) * height;
   const u = (vertex: number) => mesh.u(vertex) * bitmap.width;

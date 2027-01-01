@@ -84,7 +84,7 @@ for (const choice of wardrobe.querySelectorAll<HTMLInputElement | HTMLButtonElem
   choice.onclick = () => dino.setAnimation(choice.value);
 dino.onfinish = () => dino.setAnimation(animations.value); // the loop that is still checked
 
-// ---- Drag through time ----
+// ---- Drag through time. The page shows the script that moves it, so this has the buttons and the clock ----
 
 const desk = find<WithBonesElement>('#desk');
 const slider = find<HTMLInputElement>('#time');
@@ -107,11 +107,7 @@ toggle.onclick = () => {
   else desk.pause();
   follow();
 };
-slider.oninput = () => {
-  desk.pause();
-  desk.currentTime = Number(slider.value);
-  follow();
-};
+find('.scrub').addEventListener('input', follow); // not on the slider, so that it comes after the script's part
 find('#approve').onclick = () => {
   desk.setAnimation('click');
   desk.play();

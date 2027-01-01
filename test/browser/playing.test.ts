@@ -241,11 +241,12 @@ const drawsPerSecond = (page: Page) =>
   });
 
 test('max-fps draws less often, and still ends on time with the last picture', async ({ page }) => {
-  await open(page, flag('animation="blink" max-fps="5"'));
+  // Not a rate that fits the blinking, or it could look the same each time and not be drawn at all.
+  await open(page, flag('animation="blink" max-fps="7"'));
   await expect.poll(() => colours(page)).not.toBeNull();
   const draws = await drawsPerSecond(page);
   expect(draws).toBeGreaterThanOrEqual(3);
-  expect(draws).toBeLessThanOrEqual(7);
+  expect(draws).toBeLessThanOrEqual(9);
   // One frame every ten seconds, but the end does not wait for it.
   await element(page, (e) => {
     e.maxFps = 0.1;
@@ -253,4 +254,205 @@ test('max-fps draws less often, and still ends on time with the last picture', a
   });
   await expect.poll(() => seen(page), { timeout: 2_000 }).toMatchObject({ finished: 1 });
   expect((await colours(page))?.right[3]).toBe(0);
+});
+
+test('is not drawn again while it looks the same, but slow movement is not lost', async ({ page }) => {
+  await open(page, flag('animation="still"'));
+  await expect.poll(() => colours(page)).toEqual({ left: RED, right: GREEN });
+  await page.waitForTimeout(100);
+  expect(await drawsPerSecond(page)).toBe(0);
+  await element(page, (e) => e.setAnimation('creep')); // one pixel each second
+  await page.waitForTimeout(100);
+  const draws = await drawsPerSecond(page);
+  expect(draws).toBeGreaterThanOrEqual(5);
+  expect(draws).toBeLessThanOrEqual(12);
+});
+
+test('puts the background back where something has moved away, and draws only around it', async ({
+  page,
+}) => {
+  // A green square that slides over a red background.
+  const scene = {
+    image: { file: 'flag.png', size: [64, 32] },
+    layers: [
+      { name: 'Background', cut: [2, 2, 30, 30], shape: [0, 0, 64, 32] },
+      { name: 'Square', cut: [40, 8, 48, 16], shape: [4, 12, 12, 20], pivot: [8, 16] },
+    ],
+    animations: [
+      {
+        name: 'slide',
+        length: 1,
+        layers: {
+          Square: [
+            { time: 0, translation: [0, 0], easing: 'linear' },
+            { time: 1, translation: [48, 0] },
+          ],
+        },
+      },
+    ],
+  };
+  await page.route('**/flag.json', (route) => route.fulfill({ json: scene }));
+  await open(page, flag('animation="slide" paused'));
+  await expect.poll(() => colours(page)).not.toBeNull();
+  const { rows, areas } = await element(page, async (e) => {
+    const canvas = e.shadowRoot?.querySelector('canvas') as HTMLCanvasElement;
+    const context = canvas.getContext('2d') as CanvasRenderingContext2D;
+    const areas: number[] = [];
+    const clear = context.clearRect;
+    context.clearRect = (x, y, width, height) => {
+      areas.push((width * height) / (canvas.width * canvas.height));
+      clear.call(context, x, y, width, height);
+    };
+    const rows: string[] = [];
+    e.play();
+    while (!e.ended) {
+      await new Promise(requestAnimationFrame);
+      const pixels = context.getImageData(0, canvas.height / 2, canvas.width, 1).data;
+      let row = '';
+      for (let i = 0; i < pixels.length; i += 4) {
+        const [red = 0, green = 0, , alpha = 0] = pixels.subarray(i, i + 4);
+        row += alpha < 250 ? '?' : green < 5 ? 'r' : red < 5 ? 'g' : '/'; // the edges of the square are mixed
+      }
+      rows.push(row);
+    }
+    return { rows, areas: areas.slice(1) }; // playing draws everything once
+  });
+  expect(rows.length).toBeGreaterThan(5);
+  for (const row of rows) expect(row).toMatch(/^r+\/{0,2}g{5,8}\/{0,2}r+$/);
+  expect(rows[0]?.indexOf('g')).toBeLessThan(30);
+  expect(rows.at(-1)?.indexOf('g')).toBeGreaterThan(48);
+  const typical = areas.sort((a, b) => a - b)[Math.floor(areas.length / 2)];
+  expect(typical).toBeLessThan(0.3);
+});
+
+// The sprite is one colour that fades, so what is out of date has another alpha than the rest.
+const fading = {
+  image: { file: 'flag.png', size: [64, 32] },
+  layers: [{ name: 'All', cut: [2, 2, 30, 30], shape: [0, 0, 64, 32] }],
+  animations: [
+    {
+      name: 'fade',
+      length: 20,
+      layers: {
+        All: [
+          { time: 0, alpha: 1, easing: 'linear' },
+          { time: 20, alpha: 0 },
+        ],
+      },
+    },
+  ],
+};
+
+/** The alpha near the four corners of the canvas, in reading order. */
+const corners = (page: Page) =>
+  element(page, (e) => {
+    const canvas = e.shadowRoot?.querySelector('canvas') as HTMLCanvasElement;
+    const context = canvas.getContext('2d') as CanvasRenderingContext2D;
+    const { width, height } = canvas;
+    const places = [2, height - 3].flatMap((y) => [2, width - 3].map((x) => [x, y] as const));
+    return places.map(([x, y]) => context.getImageData(x, y, 1, 1).data[3] ?? 0);
+  });
+
+for (const [name, transform, seen, scrolled] of [
+  ['as it is', 'none', 0, 3],
+  ['mirrored', 'scaleX(-1)', 1, 2],
+  ['upside down', 'scaleY(-1)', 2, 1],
+  ['turned around', 'rotate(180deg)', 3, 0],
+] as const)
+  test(`draws only what is in the window while a huge one plays, ${name}`, async ({ page }) => {
+    await page.route('**/flag.json', (route) => route.fulfill({ json: fading }));
+    await open(page, flag('animation="fade"', `width: 6000px; transform: ${transform}`));
+    await expect.poll(() => colours(page)).not.toBeNull();
+    await page.waitForTimeout(300);
+    const first = await corners(page);
+    expect(first[seen]).toBeGreaterThan(200);
+    expect(first[seen]).toBeLessThan(255);
+    for (const corner of [0, 1, 2, 3]) if (corner !== seen) expect(first[corner]).toBe(0);
+
+    await page.evaluate(() => scrollTo(1e6, 1e6));
+    await expect.poll(async () => (await corners(page))[scrolled]).toBeGreaterThan(200);
+    await page.waitForTimeout(200);
+    const second = await corners(page);
+    expect(second[seen]).toBeGreaterThan(second[scrolled] ?? 0); // it was left as it was
+
+    await element(page, (e) => e.pause());
+    await expect.poll(async () => new Set(await corners(page)).size).toBe(1);
+  });
+
+test('draws all of a huge one that is turned by another angle', async ({ page }) => {
+  await page.route('**/flag.json', (route) => route.fulfill({ json: fading }));
+  await open(
+    page,
+    flag('animation="fade"', 'width: 6000px; transform: rotate(90deg); transform-origin: 1500px 1500px'),
+  );
+  await expect.poll(() => colours(page)).not.toBeNull();
+  await page.waitForTimeout(200);
+  const all = await corners(page);
+  expect(new Set(all).size).toBe(1);
+  expect(all[0]).toBeLessThan(255);
+});
+
+test('a huge one with max-fps does not show what is out of date when the page scrolls', async ({ page }) => {
+  await page.route('**/flag.json', (route) => route.fulfill({ json: fading }));
+  await open(page, flag('animation="fade" max-fps="0.1"', 'width: 6000px'));
+  await expect.poll(() => colours(page)).not.toBeNull();
+  await page.waitForTimeout(200);
+  expect((await corners(page))[3]).toBe(0);
+  await page.evaluate(() => scrollTo(1e6, 1e6));
+  await expect.poll(async () => (await corners(page))[3], { timeout: 2_000 }).toBeGreaterThan(200);
+});
+
+const canvasWidth = (page: Page) => element(page, (e) => e.shadowRoot?.querySelector('canvas')?.width);
+
+test('is ready a little before it is seen in a box that scrolls', async ({ page }) => {
+  const box = (above: number) =>
+    `<div style="height: 200px; overflow: auto"><div style="height: ${above}px"></div>${flag()}</div>`;
+  await open(page, box(250));
+  test.skip(!(await page.evaluate(() => 'scrollMargin' in IntersectionObserver.prototype)), 'not supported');
+  await expect.poll(() => canvasWidth(page)).toBeGreaterThan(0);
+  await open(page, box(400));
+  await page.waitForTimeout(300);
+  expect(await canvasWidth(page)).toBe(0);
+});
+
+test('keep-ready is drawn before it is seen, rests off screen, and keeps its image', async ({ page }) => {
+  await open(page, `<div style="height: 5000px"></div>${flag('animation="blink" keep-ready')}`);
+  await expect.poll(() => colours(page)).not.toBeNull();
+  await page.waitForTimeout(100);
+  const { frames } = await seen(page);
+  await page.waitForTimeout(300);
+  expect(await seen(page)).toMatchObject({ frames, decoded: 1 });
+
+  await element(page, (e) => e.scrollIntoView());
+  await expect.poll(async () => (await seen(page)).frames).toBeGreaterThan(frames + 3);
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForTimeout(3_500); // others would have dropped it
+  const after = await seen(page);
+  expect(after).toMatchObject({ decoded: 1, made: 1, live: 1 });
+  expect(await canvasWidth(page)).toBeGreaterThan(0);
+  await page.waitForTimeout(300);
+  expect((await seen(page)).frames).toBe(after.frames);
+
+  // What changes off screen is drawn once.
+  await element(page, (e) => e.setAnimation(null));
+  await expect.poll(() => colours(page)).toEqual({ left: RED, right: GREEN });
+});
+
+test('keep-ready gives everything back when it is turned off or removed', async ({ page }) => {
+  await open(page, `<div style="height: 5000px"></div>${flag('keep-ready')}`);
+  await expect.poll(() => canvasWidth(page)).toBeGreaterThan(0);
+  await element(page, (e) => {
+    e.keepReady = false;
+  });
+  expect(await canvasWidth(page)).toBe(0);
+  await element(page, (e) => {
+    e.keepReady = true;
+  });
+  await expect.poll(() => canvasWidth(page)).toBeGreaterThan(0);
+  const width = await element(page, (e) => {
+    e.remove();
+    return e.shadowRoot?.querySelector('canvas')?.width;
+  });
+  expect(width).toBe(0);
+  await expect.poll(() => seen(page), { timeout: 6_000 }).toMatchObject({ live: 0 });
 });

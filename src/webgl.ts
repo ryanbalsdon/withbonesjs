@@ -81,9 +81,8 @@ export class WebGLPainter {
     }
   }
 
-  #drawPicture({ image, view, pose }: Picture): void {
+  #drawPicture({ image, view, mesh }: Picture): void {
     const gl = this.#gl;
-    const mesh = pose();
     gl.bindTexture(gl.TEXTURE_2D, this.#textureOf(image));
     gl.uniform4f(this.#view, view.x, view.y, view.width, view.height);
     for (const array of Object.keys(this.#buffers) as MeshArray[]) {
@@ -99,8 +98,8 @@ export class WebGLPainter {
     for (const { item, x, y } of sheet.places) {
       const { context, width, height } = item;
       context.setTransform(1, 0, 0, 1, 0, 0);
-      context.clearRect(0, 0, width, height);
-      context.drawImage(bitmap, x, y, width, height, 0, 0, width, height);
+      context.clearRect(item.x, item.y, width, height);
+      context.drawImage(bitmap, x, y, width, height, item.x, item.y, width, height);
     }
     bitmap.close();
   }

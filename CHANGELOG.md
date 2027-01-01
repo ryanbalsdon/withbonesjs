@@ -9,11 +9,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com), and versi
 
 - `max-fps` limits how often an element is drawn while it plays.
 - `max-sharpness` limits how many pixels are drawn for each CSS pixel.
+- `keep-ready` keeps an element ready to be seen while it is off screen, so that it is never blank when it scrolls in.
 
 ### Changed
 
 - A sprite is not drawn with more pixels than its image has. The browser stretches it instead.
 - Pictures are packed closer together for WebGL, so that less is drawn and copied.
+- Only the piece of a sprite that has visibly changed is drawn again, which is often none of it.
+- While a sprite that is larger than the window plays, only the part in and near the window is drawn.
+- Sprites in a box that scrolls are ready a little before they are seen, as on a page that scrolls.
 - Elements with `max-fps` take turns if others are drawn in every frame, so that no frame has to draw them all.
 
 ## [0.1.0] - 2026-12-30

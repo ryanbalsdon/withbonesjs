@@ -21,7 +21,7 @@ export interface Actor {
   /** How many the last picture had. */
   readonly pixels: number;
   beforeFrame(time: number): void;
-  /** Null if it has no size. */
+  /** Null if it has no size, or looks the same as before. */
   pictureAt(time: number): Picture | null;
   /** Called after the pictures of a frame are drawn. It can start and stop anything. */
   afterFrame(): void;
