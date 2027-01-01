@@ -110,12 +110,13 @@ test('draws no more pixels than the screen, max-sharpness or the image has', asy
   await open(page, flag('', 'width: 640px')); // its image is 64 pixels wide
   await expect.poll(() => colours(page)).toEqual({ left: RED, right: GREEN });
   expect(await width()).toBe(64);
+  const ratio = await page.evaluate(() => devicePixelRatio);
   await element(page, (e) => {
-    e.style.width = '40px';
+    e.style.width = '20px'; // below the image limit even on a 2× screen
   });
-  await expect.poll(width).toBe(40);
+  await expect.poll(width).toBe(20 * ratio);
   await element(page, (e) => {
     e.maxSharpness = 0.5;
   });
-  await expect.poll(width).toBe(20);
+  await expect.poll(width).toBe(10);
 });

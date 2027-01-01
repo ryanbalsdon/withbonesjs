@@ -5,6 +5,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com), and versi
 
 ## [Unreleased]
 
+### Changed
+
+- The package now declares Node 26 as its minimum version, up from Node 22, to resolve issues with Github Actions.
+
 ## [0.2.0] - 2027-01-01
 
 ### Added

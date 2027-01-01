@@ -2,15 +2,29 @@
 
 ## Set up
 
-You need Node 24 or later and [Emscripten](https://emscripten.org) (tested with 7.0.5).
+You need Node 26 or later and [Emscripten](https://emscripten.org) (tested with 7.0.5).
 Set `EMCC` if `emcc` is not on your path.
 
 ```sh
 npm run setup                    # get the submodules
 npm install
 npx playwright install chromium firefox
-npm run check                    # everything that CI does
+npm run check                    # includes the local browser tests
 ```
+
+On Linux, the local run uses Chromium and Firefox. CI and Macs also run WebKit with the Desktop Safari
+profile, which uses two device pixels per CSS pixel. On a Mac, install it with `npx playwright install webkit`.
+
+To match CI on Ubuntu, use Node 26 (see `.nvmrc`) and Emscripten 7.0.5. After `npm run setup`, use these commands.
+
+```sh
+npm ci
+npx playwright install --with-deps
+CI=1 xvfb-run -a npm run check
+```
+
+`CI=1` includes WebKit on Linux. Xvfb gives Firefox a display for WebGL. To repeat just the browser
+tests with two workers after building, run `CI=1 xvfb-run -a npx playwright test --workers=2`.
 
 | Command                | What it does                                             |
 | ---------------------- | -------------------------------------------------------- |

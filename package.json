@@ -38,7 +38,7 @@
     "THIRD_PARTY_LICENSES.md"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=26"
   },
   "scripts": {
     "setup": "git submodule update --init vendor/withbones && git -C vendor/withbones submodule update --init vendor/yyjson",
